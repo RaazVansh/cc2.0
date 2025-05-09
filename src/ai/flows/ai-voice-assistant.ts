@@ -56,6 +56,38 @@ const prompt = ai.definePrompt({
     Action: navigateToFavorites
     Parameters: {}
     Spoken Response: Navigating to your favorite currencies.
+  * Voice Command: What is the rate of USD to INR?
+    Action: convertCurrency
+    Parameters: { amount: "1", fromCurrency: "USD", toCurrency: "INR" }
+    Spoken Response: Getting the current rate for USD to INR.
+  * Voice Command: Show me the historical chart for AUD to CAD
+    Action: navigateToHistoricalChart
+    Parameters: { fromCurrency: "AUD", toCurrency: "CAD" }
+    Spoken Response: Navigating to the historical chart for AUD to CAD.
+  * Voice Command: Navigate to rate prediction
+    Action: navigateToRatePrediction
+    Parameters: {}
+    Spoken Response: Navigating to AI rate prediction.
+  * Voice Command: Open currency calculator
+    Action: navigateToCalculator
+    Parameters: {}
+    Spoken Response: Opening the shopping cost calculator.
+  * Voice Command: Take me to personal finance
+    Action: navigateToPersonalFinance
+    Parameters: {}
+    Spoken Response: Navigating to the personal finance hub.
+  * Voice Command: Set a rate alert
+    Action: navigateToRateAlerts
+    Parameters: {}
+    Spoken Response: Navigating to rate alerts.
+  * Voice Command: Geo suggestions please
+    Action: navigateToGeoSuggestions
+    Parameters: {}
+    Spoken Response: Getting geo-aware currency suggestions.
+
+
+  If the user asks for a "rate" or "exchange rate" without specifying an amount, assume the amount is 1.
+  The "action" field must be one of the following: convertCurrency, navigateToHome, navigateToFavorites, navigateToHistoricalChart, navigateToRatePrediction, navigateToCalculator, navigateToPersonalFinance, navigateToRateAlerts, navigateToGeoSuggestions.
 
   Voice Command: {{{voiceCommand}}}
 `,
@@ -66,9 +98,42 @@ const aiVoiceAssistantFlow = ai.defineFlow(
     name: 'aiVoiceAssistantFlow',
     inputSchema: AiVoiceAssistantInputSchema,
     outputSchema: AiVoiceAssistantOutputSchema,
+     config: {
+      // Loosen safety settings slightly if benign commands are being blocked.
+      // Be cautious with this in production.
+      safetySettings: [
+        {
+          category: 'HARM_CATEGORY_HARASSMENT',
+          threshold: 'BLOCK_MEDIUM_AND_ABOVE',
+        },
+        {
+          category: 'HARM_CATEGORY_HATE_SPEECH',
+          threshold: 'BLOCK_MEDIUM_AND_ABOVE',
+        },
+        {
+          category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+          threshold: 'BLOCK_MEDIUM_AND_ABOVE',
+        },
+        {
+          category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+          threshold: 'BLOCK_MEDIUM_AND_ABOVE',
+        },
+      ],
+    },
   },
   async input => {
     const {output} = await prompt(input);
-    return output!;
+    if (!output) {
+        // This case should ideally not be reached if the prompt is well-defined
+        // and the LLM adheres to the output schema.
+        // However, as a fallback:
+        console.error("AI Voice Assistant Flow: LLM returned no output or output did not match schema.");
+        return {
+            action: "error",
+            parameters: {},
+            spokenResponse: "I'm sorry, I had trouble understanding that. Could you please try rephrasing?"
+        };
+    }
+    return output;
   }
 );

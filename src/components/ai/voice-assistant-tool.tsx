@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -41,99 +42,138 @@ export function VoiceAssistantTool() {
         description: speechError,
         variant: "destructive",
       });
-       // If it's a critical error like not-allowed or unavailable, keep dialog open to show error.
-      if (speechError.includes('denied') || speechError.includes('not supported')) {
-        // Don't auto-close dialog for these errors
+      if (speechError.includes('denied') || speechError.includes('not supported') || speechError.includes('unavailable')) {
+        // Keep dialog open for critical errors.
       } else {
-        // setIsListening(false); // useSpeechRecognition hook manages its own isListening state
         setIsProcessing(false); 
       }
     }
   }, [speechError, toast]);
 
   const handleAIAction = useCallback((response: AiVoiceAssistantOutput) => {
+    setShowDialog(true); // Ensure dialog is open to show response / action
     switch (response.action) {
       case 'convertCurrency':
         const { amount, fromCurrency, toCurrency } = response.parameters;
         if (amount && fromCurrency && toCurrency) {
           router.push(`/?amount=${amount}&from=${fromCurrency}&to=${toCurrency}`);
-          // Fields on the target page should ideally pick up these query params
         } else {
           toast({ title: "Missing Parameters", description: "Could not perform conversion due to missing parameters.", variant: "destructive"});
         }
         break;
+      case 'navigateToHome':
+        router.push('/');
+        break;
       case 'navigateToFavorites':
         router.push('/favorites');
         break;
-      // Add more cases for other app navigation/actions
+      case 'navigateToHistoricalChart':
+        const { fromCurrency: hcFrom, toCurrency: hcTo } = response.parameters;
+        if (hcFrom && hcTo) {
+          router.push(`/?from=${hcFrom}&to=${hcTo}#historical-chart`); // Simplified, ideally page supports direct linking
+        } else {
+          router.push('/'); // Fallback to home if params missing, or navigate to a generic chart page
+        }
+        break;
+      case 'navigateToRatePrediction':
+        router.push('/rate-prediction');
+        break;
+      case 'navigateToCalculator':
+        router.push('/calculator');
+        break;
+      case 'navigateToPersonalFinance':
+        router.push('/personal-finance');
+        break;
+      case 'navigateToRateAlerts':
+        router.push('/rate-alerts');
+        break;
+      case 'navigateToGeoSuggestions':
+        router.push('/geo-suggestions');
+        break;
+      case 'error':
+        // Do nothing here, error is already shown by aiResponse.spokenResponse in dialog
+        break;
       default:
-        // If no specific client action, the spoken response is the primary feedback.
+        toast({ title: "Unknown Action", description: `The AI suggested an action I don't know: ${response.action}`, variant: "default"});
         break;
     }
+    // Consider closing the dialog automatically after a delay for non-error actions
+    // if (response.action !== 'error') {
+    //   setTimeout(() => setShowDialog(false), 4000);
+    // }
   }, [router, toast]);
   
   const handleProcessCommand = useCallback(async (command: string) => {
-    if (!command.trim()) return;
+    if (!command.trim()) {
+      setShowDialog(false); // Close dialog if command is empty
+      return;
+    }
 
     setIsProcessing(true);
     setAiResponse(null);
+    setShowDialog(true); // Open dialog for processing
     try {
       const response = await aiVoiceAssistant({ voiceCommand: command });
       setAiResponse(response);
       
-      // Speak the response
       if (response.spokenResponse && window.speechSynthesis) {
         const utterance = new SpeechSynthesisUtterance(response.spokenResponse);
         window.speechSynthesis.speak(utterance);
       }
       
-      // Handle actions
       handleAIAction(response);
 
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Failed to process voice command.";
+      console.error("AI Processing Error in handleProcessCommand:", err);
       toast({
         title: "AI Processing Error",
         description: errorMessage,
         variant: "destructive",
       });
-      setAiResponse({ action: "error", parameters: {}, spokenResponse: `Sorry, I couldn't process that. ${errorMessage}` });
+      setAiResponse({ action: "error", parameters: {}, spokenResponse: `Sorry, I encountered an error processing your command. ${errorMessage}` });
+      // Ensure dialog remains open to show this error
+      setShowDialog(true);
     } finally {
       setIsProcessing(false);
-      // Consider closing dialog after a delay or based on action
-      // setTimeout(() => setShowDialog(false), 3000); // Example: close after 3s
     }
-  }, [toast, handleAIAction]); // setIsProcessing and setAiResponse are stable
+  }, [toast, handleAIAction]); 
 
   useEffect(() => {
-    if (transcript && !isListening && !isProcessing) { // Process when listening stops and transcript is available
+    // Process when listening stops and transcript is available, and we are not already processing
+    if (transcript && !isListening && !isProcessing) { 
       handleProcessCommand(transcript);
     }
-  // Adding handleProcessCommand to dependency array as it's now wrapped in useCallback
   }, [transcript, isListening, isProcessing, handleProcessCommand]);
 
 
   const toggleListen = () => {
     if (!isSupported) {
-      setShowDialog(true); // Show dialog to display "not supported" message
+      setAiResponse({ action: "error", parameters: {}, spokenResponse: "Speech recognition is not supported in this browser."});
+      setShowDialog(true);
       return;
     }
     if (permissionStatus === 'denied' || permissionStatus === 'unavailable') {
-        setShowDialog(true); // Show dialog to display permission/availability error
+        setAiResponse({ action: "error", parameters: {}, spokenResponse: permissionStatus === 'denied' ? "Microphone access denied. Please enable microphone permissions in browser settings." : "Microphone is unavailable or speech recognition service failed."});
+        setShowDialog(true);
         return;
     }
 
     if (isListening) {
       stopListening();
-      // Processing will be triggered by useEffect on transcript change
+      // Processing will be triggered by useEffect on transcript change if transcript is not empty
     } else {
-      setShowDialog(true);
+      setTranscript(''); // Clear previous transcript
       setAiResponse(null); // Clear previous AI response
+      setShowDialog(true); // Open dialog when starting to listen
       startListening();
     }
   };
   
   const getDialogContent = () => {
+    if (aiResponse?.action === 'error') {
+        return <p className="text-destructive"><AlertTriangle className="inline mr-2 h-5 w-5" />{aiResponse.spokenResponse}</p>;
+    }
     if (!isSupported) {
       return <p className="text-destructive"><AlertTriangle className="inline mr-2 h-5 w-5" />Speech recognition is not supported in this browser.</p>;
     }
@@ -143,7 +183,7 @@ export function VoiceAssistantTool() {
     if (permissionStatus === 'unavailable') {
       return <p className="text-destructive"><AlertTriangle className="inline mr-2 h-5 w-5" />Microphone is unavailable or speech recognition service failed.</p>;
     }
-    if (speechError) {
+    if (speechError && !(aiResponse?.action === 'error')) { // Show speechError if not already handled by aiResponse
         return <p className="text-destructive"><AlertTriangle className="inline mr-2 h-5 w-5" />{speechError}</p>;
     }
 
@@ -152,7 +192,7 @@ export function VoiceAssistantTool() {
         <div className="text-center space-y-3">
           <Mic className="h-12 w-12 mx-auto text-accent animate-pulse" />
           <p className="text-lg font-medium">Listening...</p>
-          <Progress value={isListening ? 50 : 0} className="w-3/4 mx-auto" />
+          <Progress value={50} className="w-3/4 mx-auto animate-pulse" />
           {transcript && <p className="text-sm text-muted-foreground italic">"{transcript}"</p>}
         </div>
       );
@@ -185,7 +225,7 @@ export function VoiceAssistantTool() {
         <div className="text-center space-y-3">
             <Mic className="h-12 w-12 mx-auto text-muted-foreground" />
             <p className="text-lg font-medium">Ready to listen</p>
-            <p className="text-sm text-muted-foreground">Click the microphone button below or say your command.</p>
+            <p className="text-sm text-muted-foreground">Click the microphone button below.</p>
         </div>
     );
   };
@@ -208,9 +248,11 @@ export function VoiceAssistantTool() {
 
       <Dialog open={showDialog} onOpenChange={(isOpen) => {
           setShowDialog(isOpen);
-          if (!isOpen) { // If dialog is closed manually
+          if (!isOpen) { 
               if (isListening) stopListening();
               setIsProcessing(false);
+              // setAiResponse(null); // Optionally clear AI response when dialog is manually closed
+              // setTranscript(''); // Optionally clear transcript
           }
       }}>
         <DialogContent className="sm:max-w-md">
@@ -223,29 +265,29 @@ export function VoiceAssistantTool() {
             </DialogDescription>
           </DialogHeader>
           
-          <div className="my-6 min-h-[100px] flex items-center justify-center">
+          <div className="my-6 min-h-[100px] flex items-center justify-center p-3">
             {getDialogContent()}
           </div>
 
           <DialogFooter className="sm:justify-center">
-            {(isListening || isProcessing || (!isSupported || permissionStatus === 'denied' || permissionStatus === 'unavailable' || speechError)) && (
-                <Button type="button" variant="outline" onClick={() => {
-                    if (isListening) stopListening();
-                    setShowDialog(false);
-                }}>
+            {/* Close button is always available if dialog is open */}
+            <Button type="button" variant="outline" onClick={() => {
+                if (isListening) stopListening();
+                setIsProcessing(false);
+                setShowDialog(false);
+            }}>
                 {isListening || isProcessing ? "Cancel" : "Close"}
-              </Button>
-            )}
-            {/* Show main mic button only if supported and permission granted and not currently active */}
-            { !isListening && !isProcessing && isSupported && permissionStatus === 'granted' && !speechError && (
+            </Button>
+            
+            {/* Show main mic button only if supported and permission granted and not currently active (listening/processing) and no critical error shown */}
+            { !isListening && !isProcessing && isSupported && permissionStatus === 'granted' && !(aiResponse?.action === 'error' && (aiResponse.spokenResponse.includes('not supported') || aiResponse.spokenResponse.includes('denied') || aiResponse.spokenResponse.includes('unavailable'))) && !speechError && (
                  <Button 
                     type="button" 
                     onClick={toggleListen} 
                     className="bg-accent hover:bg-accent/90 text-accent-foreground"
-                    disabled={isListening || isProcessing}
                  >
-                    {isListening ? <MicOff className="mr-2 h-5 w-5" /> : <Mic className="mr-2 h-5 w-5" />}
-                    {isListening ? "Stop Listening" : "Start Listening"}
+                    <Mic className="mr-2 h-5 w-5" /> 
+                    Start Listening
                  </Button>
             )}
           </DialogFooter>
