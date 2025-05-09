@@ -7,9 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck } from "lucide-react";
+import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck, Coins, Edit3, XCircle, TrendingUp, Loader2 } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useCurrencies } from "@/hooks/use-currencies";
 import { getLatestRates } from "@/lib/frankfurter";
 import { CurrencySelector } from "@/components/currency/currency-selector";
@@ -65,6 +65,14 @@ function getCategoryIllustrative(description: string) {
 }
 
 
+interface SavingsGoal {
+    name: string;
+    targetAmount: number;
+    targetCurrency: string;
+    savedAmount: number;
+    savedCurrency: string;
+}
+
 export function PersonalFinancePlaceholder() {
   const { currencies, loading: loadingCurrencies, error: errorCurrencies, getCurrencyDetails } = useCurrencies();
   const [fxRates, setFxRates] = useState<{[key: string]: number}>({});
@@ -80,6 +88,132 @@ export function PersonalFinancePlaceholder() {
 
   const [categorizedTransactions, setCategorizedTransactions] = useState<any[]>([]);
   const [categorizingLoading, setCategorizingLoading] = useState(false);
+
+  // Savings Goal State
+  const [activeGoal, setActiveGoal] = useState<SavingsGoal | null>(null);
+  const [goalNameInput, setGoalNameInput] = useState('');
+  const [targetAmountInput, setTargetAmountInput] = useState('');
+  const [targetCurrencyInput, setTargetCurrencyInput] = useState('USD');
+  const [savedAmountInput, setSavedAmountInput] = useState('');
+  const [savedCurrencyInput, setSavedCurrencyInput] = useState('USD');
+  const [goalProgress, setGoalProgress] = useState(0);
+  const [convertedSavedAmountDisplay, setConvertedSavedAmountDisplay] = useState<number | null>(null);
+  const [savingsFxLoading, setSavingsFxLoading] = useState(false);
+  const [isEditingGoal, setIsEditingGoal] = useState(true);
+
+
+  const handleSetGoal = async () => {
+    const targetAmountNum = parseFloat(targetAmountInput);
+    const savedAmountNum = parseFloat(savedAmountInput);
+
+    if (!goalNameInput.trim()) {
+        toast({ title: "Validation Error", description: "Goal name is required.", variant: "destructive" });
+        return;
+    }
+    if (isNaN(targetAmountNum) || targetAmountNum <= 0) {
+        toast({ title: "Validation Error", description: "Target amount must be a positive number.", variant: "destructive" });
+        return;
+    }
+     if (isNaN(savedAmountNum) || savedAmountNum < 0) {
+        toast({ title: "Validation Error", description: "Saved amount must be a non-negative number.", variant: "destructive" });
+        return;
+    }
+    if (!targetCurrencyInput || !savedCurrencyInput) {
+        toast({ title: "Validation Error", description: "Please select currencies for target and saved amounts.", variant: "destructive" });
+        return;
+    }
+
+
+    const newGoal: SavingsGoal = {
+        name: goalNameInput,
+        targetAmount: targetAmountNum,
+        targetCurrency: targetCurrencyInput,
+        savedAmount: savedAmountNum,
+        savedCurrency: savedCurrencyInput,
+    };
+    setActiveGoal(newGoal);
+    setIsEditingGoal(false);
+    toast({ title: "Savings Goal Set!", description: `Tracking "${newGoal.name}".` });
+  };
+
+  const calculateAndUpdateProgress = useCallback(async () => {
+    if (!activeGoal) {
+      setGoalProgress(0);
+      setConvertedSavedAmountDisplay(null);
+      return;
+    }
+
+    setSavingsFxLoading(true);
+    let finalSavedAmountInTargetCurrency = activeGoal.savedAmount;
+
+    if (activeGoal.savedCurrency !== activeGoal.targetCurrency) {
+      try {
+        const ratesData = await getLatestRates(activeGoal.savedCurrency, activeGoal.targetCurrency);
+        if (ratesData && ratesData.rates && ratesData.rates[activeGoal.targetCurrency]) {
+          const rate = ratesData.rates[activeGoal.targetCurrency];
+          finalSavedAmountInTargetCurrency = activeGoal.savedAmount * rate;
+          setConvertedSavedAmountDisplay(finalSavedAmountInTargetCurrency);
+        } else {
+          throw new Error('Could not fetch conversion rate for savings goal.');
+        }
+      } catch (err) {
+        console.error("Error converting saved amount for goal:", err);
+        toast({ title: "FX Error for Goal", description: (err as Error).message, variant: "destructive" });
+        setSavingsFxLoading(false);
+        // Keep existing progress if FX fails, or reset, depending on desired UX
+        setConvertedSavedAmountDisplay(null); // Indicate conversion failed
+        // Calculate progress with un-converted amount if preferred, or set to 0.
+        // For now, if conversion fails, we'll show progress based on original if same currency, else potentially 0 or NaN.
+        // This part needs careful UX consideration for error states.
+        if (activeGoal.savedAmount > 0 && activeGoal.targetAmount > 0 && activeGoal.savedCurrency === activeGoal.targetCurrency) {
+             setGoalProgress(Math.min(100, (activeGoal.savedAmount / activeGoal.targetAmount) * 100));
+        } else {
+            setGoalProgress(0); // Or some error indication
+        }
+        return;
+      }
+    } else {
+        setConvertedSavedAmountDisplay(null); // No conversion needed, so no separate display.
+    }
+    
+    if (activeGoal.targetAmount > 0) {
+      const progress = (finalSavedAmountInTargetCurrency / activeGoal.targetAmount) * 100;
+      setGoalProgress(Math.min(100, Math.max(0, progress))); // Cap between 0 and 100
+    } else {
+      setGoalProgress(0);
+    }
+    setSavingsFxLoading(false);
+  }, [activeGoal, toast]);
+
+  useEffect(() => {
+    if (activeGoal && !isEditingGoal) {
+      calculateAndUpdateProgress();
+    }
+  }, [activeGoal, isEditingGoal, calculateAndUpdateProgress]);
+
+  const handleEditGoal = () => {
+    if (activeGoal) {
+      setGoalNameInput(activeGoal.name);
+      setTargetAmountInput(activeGoal.targetAmount.toString());
+      setTargetCurrencyInput(activeGoal.targetCurrency);
+      setSavedAmountInput(activeGoal.savedAmount.toString());
+      setSavedCurrencyInput(activeGoal.savedCurrency);
+    }
+    setIsEditingGoal(true);
+  };
+
+  const handleClearGoal = () => {
+    setActiveGoal(null);
+    setGoalNameInput('');
+    setTargetAmountInput('');
+    // Reset currency inputs to default or leave as is
+    setSavedAmountInput('');
+    setGoalProgress(0);
+    setConvertedSavedAmountDisplay(null);
+    setIsEditingGoal(true);
+    toast({ title: "Savings Goal Cleared" });
+  };
+
 
   const handleIllustrativeCategorize = () => {
     setCategorizingLoading(true);
@@ -290,7 +424,81 @@ export function PersonalFinancePlaceholder() {
       description: "Set and track monthly savings goals with FX adjustments.",
       icon: <Target size={20} className="text-accent mr-2" />,
       details: "Database: User-defined goals, adjust with FX rates, show progress.",
-      implemented: false,
+      implemented: true,
+      content: (
+        <div className="space-y-3 pt-2 border-t mt-2">
+          {isEditingGoal || !activeGoal ? (
+            <div className="space-y-3 p-3 bg-muted/30 rounded-md">
+              <h4 className="text-sm font-medium text-primary">{activeGoal ? "Edit Savings Goal" : "Set a New Savings Goal"}</h4>
+              <div>
+                <Label htmlFor="goalName" className="text-xs text-muted-foreground">Goal Name</Label>
+                <Input id="goalName" value={goalNameInput} onChange={(e) => setGoalNameInput(e.target.value)} placeholder="e.g., Vacation Fund" className="text-sm mt-1" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label htmlFor="targetAmountGoal" className="text-xs text-muted-foreground">Target Amount</Label>
+                  <Input id="targetAmountGoal" type="number" value={targetAmountInput} onChange={(e) => setTargetAmountInput(e.target.value)} placeholder="e.g., 1000" className="text-sm mt-1" />
+                </div>
+                <div>
+                  <Label htmlFor="targetCurrencyGoal" className="text-xs text-muted-foreground">Target Currency</Label>
+                  <CurrencySelector currencies={currencies} value={targetCurrencyInput} onChange={setTargetCurrencyInput} disabled={loadingCurrencies} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label htmlFor="savedAmountGoal" className="text-xs text-muted-foreground">Currently Saved</Label>
+                  <Input id="savedAmountGoal" type="number" value={savedAmountInput} onChange={(e) => setSavedAmountInput(e.target.value)} placeholder="e.g., 100" className="text-sm mt-1" />
+                </div>
+                <div>
+                  <Label htmlFor="savedCurrencyGoal" className="text-xs text-muted-foreground">Saved Currency</Label>
+                  <CurrencySelector currencies={currencies} value={savedCurrencyInput} onChange={setSavedCurrencyInput} disabled={loadingCurrencies} />
+                </div>
+              </div>
+              <Button onClick={handleSetGoal} size="sm" className="w-full sm:w-auto text-xs bg-primary hover:bg-primary/90">
+                <Coins size={14} className="mr-1.5"/> {activeGoal ? "Update Goal" : "Set Goal"}
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-2 p-3 bg-secondary/30 rounded-md shadow-sm">
+              <div className="flex justify-between items-center mb-1">
+                <h4 className="text-md font-semibold text-primary flex items-center"><Target size={18} className="mr-2"/>{activeGoal.name}</h4>
+                <div className="flex gap-1">
+                    <Button variant="ghost" size="icon" onClick={handleEditGoal} className="h-7 w-7 text-muted-foreground hover:text-primary">
+                        <Edit3 size={14}/>
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={handleClearGoal} className="h-7 w-7 text-destructive hover:bg-destructive/10">
+                        <XCircle size={14}/>
+                    </Button>
+                </div>
+              </div>
+              
+              <p className="text-xs text-muted-foreground">
+                Target: {activeGoal.targetAmount.toLocaleString()} {getCurrencyDetails(activeGoal.targetCurrency)?.symbol || ''}{activeGoal.targetCurrency}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Saved: {activeGoal.savedAmount.toLocaleString()} {getCurrencyDetails(activeGoal.savedCurrency)?.symbol || ''}{activeGoal.savedCurrency}
+              </p>
+              {convertedSavedAmountDisplay !== null && activeGoal.savedCurrency !== activeGoal.targetCurrency && (
+                 <p className="text-xs text-accent italic">
+                    Approx. {convertedSavedAmountDisplay.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})} {getCurrencyDetails(activeGoal.targetCurrency)?.symbol || ''}{activeGoal.targetCurrency}
+                 </p>
+              )}
+
+              {savingsFxLoading ? (
+                <div className="flex items-center text-xs text-muted-foreground py-2">
+                  <Loader2 size={14} className="animate-spin mr-2" /> Calculating progress...
+                </div>
+              ) : (
+                <>
+                  <Progress value={goalProgress} className="h-3 [&>div]:bg-accent mt-1" />
+                  <p className="text-xs text-right font-medium text-accent">{goalProgress.toFixed(1)}% Reached</p>
+                </>
+              )}
+            </div>
+          )}
+          <p className="text-xs text-muted-foreground/70 italic pt-1">(Savings goal data is stored locally for this demo.)</p>
+        </div>
+      )
     },
   ];
 
@@ -324,7 +532,9 @@ export function PersonalFinancePlaceholder() {
         setFetchingRates(false);
       }
     }
-    fetchFxRates();
+    if (currencies.length > 0) { // Only fetch if currencies are loaded
+        fetchFxRates();
+    }
   }, [baseCurrency, currencies, toast]);
 
   useEffect(() => {
@@ -338,6 +548,14 @@ export function PersonalFinancePlaceholder() {
     }
     setConvertedBudgets(updatedBudgets);
   }, [fxRates, budget]);
+
+  useEffect(() => {
+    // Set default currency for savings goal when currencies load
+    if (currencies.length > 0) {
+        if (!targetCurrencyInput) setTargetCurrencyInput(currencies.find(c=>c.code === "USD")?.code || currencies[0].code);
+        if (!savedCurrencyInput) setSavedCurrencyInput(currencies.find(c=>c.code === "USD")?.code || currencies[0].code);
+    }
+  }, [currencies, targetCurrencyInput, savedCurrencyInput]);
 
 
   return (
@@ -435,10 +653,10 @@ export function PersonalFinancePlaceholder() {
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Expense Analytics Chart Implemented</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500" /> Smart Alerts UI (In-App & Email Config) Added</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Transaction Categorization (Illustrative UI)</li>
-            <li className="flex items-center"><Construction size={16} className="mr-2 text-yellow-500"/> Savings Goals (UI Placeholder)</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Savings Goals (UI Implemented with Local State)</li>
             <li className="flex items-center text-muted-foreground/50"><Lock size={16} className="mr-2"/> Beta Launch</li>
             </ul>
-            <Progress value={85} className="mt-3 h-2 [&>div]:bg-accent" />
+            <Progress value={90} className="mt-3 h-2 [&>div]:bg-accent" />
              <p className="text-xs text-muted-foreground text-center pt-2">
                 (Progress is illustrative.)
             </p>
@@ -447,4 +665,5 @@ export function PersonalFinancePlaceholder() {
     </section>
   );
 }
+
 
