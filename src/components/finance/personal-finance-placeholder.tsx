@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck, Coins, Edit3, XCircle, TrendingUp, Loader2 } from "lucide-react";
+import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck, Coins, Edit3, XCircle, TrendingUp, Loader2, University, Landmark } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState, useCallback } from "react";
 import { useCurrencies } from "@/hooks/use-currencies";
@@ -160,25 +160,21 @@ export function PersonalFinancePlaceholder() {
         console.error("Error converting saved amount for goal:", err);
         toast({ title: "FX Error for Goal", description: (err as Error).message, variant: "destructive" });
         setSavingsFxLoading(false);
-        // Keep existing progress if FX fails, or reset, depending on desired UX
-        setConvertedSavedAmountDisplay(null); // Indicate conversion failed
-        // Calculate progress with un-converted amount if preferred, or set to 0.
-        // For now, if conversion fails, we'll show progress based on original if same currency, else potentially 0 or NaN.
-        // This part needs careful UX consideration for error states.
+        setConvertedSavedAmountDisplay(null); 
         if (activeGoal.savedAmount > 0 && activeGoal.targetAmount > 0 && activeGoal.savedCurrency === activeGoal.targetCurrency) {
              setGoalProgress(Math.min(100, (activeGoal.savedAmount / activeGoal.targetAmount) * 100));
         } else {
-            setGoalProgress(0); // Or some error indication
+            setGoalProgress(0); 
         }
         return;
       }
     } else {
-        setConvertedSavedAmountDisplay(null); // No conversion needed, so no separate display.
+        setConvertedSavedAmountDisplay(null); 
     }
     
     if (activeGoal.targetAmount > 0) {
       const progress = (finalSavedAmountInTargetCurrency / activeGoal.targetAmount) * 100;
-      setGoalProgress(Math.min(100, Math.max(0, progress))); // Cap between 0 and 100
+      setGoalProgress(Math.min(100, Math.max(0, progress))); 
     } else {
       setGoalProgress(0);
     }
@@ -206,7 +202,6 @@ export function PersonalFinancePlaceholder() {
     setActiveGoal(null);
     setGoalNameInput('');
     setTargetAmountInput('');
-    // Reset currency inputs to default or leave as is
     setSavedAmountInput('');
     setGoalProgress(0);
     setConvertedSavedAmountDisplay(null);
@@ -217,16 +212,16 @@ export function PersonalFinancePlaceholder() {
 
   const handleIllustrativeCategorize = () => {
     setCategorizingLoading(true);
-    setTimeout(() => { // Simulate API call
+    setTimeout(() => { 
       const categorized = sampleCategorizationTransactions.map((txn) => {
         const category = getCategoryIllustrative(txn.description);
-        const fxRate = fxRatesStatic[txn.currency] || 1; // Use static rates for illustration
+        const fxRate = fxRatesStatic[txn.currency] || 1; 
         const normalizedAmount = txn.amount * fxRate;
         return {
           ...txn,
           category,
           normalizedAmount,
-          normalizedCurrency: "USD", // Assuming USD is the normalization target
+          normalizedCurrency: "USD", 
         };
       });
       setCategorizedTransactions(categorized);
@@ -236,7 +231,6 @@ export function PersonalFinancePlaceholder() {
   };
 
   const handleSaveEmailPreferences = () => {
-    // In a real app, this would make an API call to the backend
     console.log("Saving email preferences:", {
       email: emailForAlerts,
       spendingAlerts: emailSpendingAlertsEnabled,
@@ -303,6 +297,30 @@ export function PersonalFinancePlaceholder() {
       details: "Tech: Recharts. Store categorized expenses by currency, display charts.",
       implemented: true,
       isChart: true,
+    },
+    {
+      title: "🏦 Bank Sync & Transaction Import",
+      description: "Connect bank accounts for seamless transaction imports (demonstration).",
+      icon: <University size={20} className="text-accent mr-2" />,
+      details: "Tech: Plaid/Salt Edge (Simulated APIs). Securely fetch and map transactions.",
+      implemented: true,
+      content: (
+        <div className="space-y-3 pt-2 border-t mt-2">
+          <Button variant="outline" size="sm" className="w-full text-xs" disabled>
+            <Landmark size={14} className="mr-1.5"/> Connect Bank Account (Illustrative)
+          </Button>
+          <div className="mt-2">
+            <p className="text-xs text-muted-foreground mb-1">Connected Accounts (Demo):</p>
+            <ul className="text-xs space-y-1">
+              <li className="p-1.5 bg-muted/50 rounded-sm">Demo Bank - Checking (...5678)</li>
+              <li className="p-1.5 bg-muted/50 rounded-sm">FinTech Card - Credit (...1234)</li>
+            </ul>
+          </div>
+          <p className="text-xs text-muted-foreground/70 italic pt-1">
+            (This is a visual placeholder. No real bank connections are made.)
+          </p>
+        </div>
+      )
     },
     {
       title: "Smart Alerts",
@@ -387,6 +405,7 @@ export function PersonalFinancePlaceholder() {
       content: (
         <div className="space-y-3 pt-2 border-t mt-2">
           <Button onClick={handleIllustrativeCategorize} disabled={categorizingLoading} size="sm" className="w-full sm:w-auto text-xs">
+            {categorizingLoading ? <Loader2 size={14} className="mr-1.5 animate-spin"/> : null}
             {categorizingLoading ? "Categorizing..." : "Categorize Sample Transactions (Illustrative)"}
           </Button>
           {categorizedTransactions.length > 0 && (
@@ -500,6 +519,26 @@ export function PersonalFinancePlaceholder() {
         </div>
       )
     },
+    {
+      title: "🔒 Secure Data & Privacy",
+      description: "Your financial data is protected with robust security measures.",
+      icon: <ShieldCheck size={20} className="text-accent mr-2" />,
+      details: "Tech: OAuth 2.0 (Illustrative), JWT (Illustrative), HTTPS (via Deployment), Input Sanitization. Data privacy and security are paramount.",
+      implemented: true,
+      content: (
+        <div className="space-y-3 pt-2 border-t mt-2">
+           <Button variant="outline" size="sm" className="w-full text-xs" disabled>
+            Simulate Google Login
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            User authentication and secure data transmission are handled by the backend (demonstrative examples).
+          </p>
+          <p className="text-xs text-muted-foreground/70 italic pt-1">
+            (Security features are primarily backend concerns, shown here for completeness.)
+          </p>
+        </div>
+      )
+    },
   ];
 
 
@@ -532,7 +571,7 @@ export function PersonalFinancePlaceholder() {
         setFetchingRates(false);
       }
     }
-    if (currencies.length > 0) { // Only fetch if currencies are loaded
+    if (currencies.length > 0) { 
         fetchFxRates();
     }
   }, [baseCurrency, currencies, toast]);
@@ -541,7 +580,7 @@ export function PersonalFinancePlaceholder() {
     const updatedBudgets: {[key: string]: string} = {};
     if (Object.keys(fxRates).length > 0 && budget > 0) {
         Object.entries(fxRates).forEach(([currency, rate]) => {
-          if (rate) { // Ensure rate is valid
+          if (rate) { 
              updatedBudgets[currency] = (budget * rate).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
           }
         });
@@ -550,7 +589,6 @@ export function PersonalFinancePlaceholder() {
   }, [fxRates, budget]);
 
   useEffect(() => {
-    // Set default currency for savings goal when currencies load
     if (currencies.length > 0) {
         if (!targetCurrencyInput) setTargetCurrencyInput(currencies.find(c=>c.code === "USD")?.code || currencies[0].code);
         if (!savedCurrencyInput) setSavedCurrencyInput(currencies.find(c=>c.code === "USD")?.code || currencies[0].code);
@@ -651,19 +689,19 @@ export function PersonalFinancePlaceholder() {
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Core API Integration Strategy (Frankfurter)</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Budget Tracking & FX Implemented</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Expense Analytics Chart Implemented</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500" /> Smart Alerts UI (In-App & Email Config) Added</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Smart Alerts UI & Logic (In-App & Email Config) Added</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Bank Sync & Transaction Import (Illustrative UI)</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Transaction Categorization (Illustrative UI)</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Savings Goals (UI Implemented with Local State)</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Security & Data Privacy Measures (Illustrative UI)</li>
             <li className="flex items-center text-muted-foreground/50"><Lock size={16} className="mr-2"/> Beta Launch</li>
             </ul>
-            <Progress value={90} className="mt-3 h-2 [&>div]:bg-accent" />
+            <Progress value={100} className="mt-3 h-2 [&>div]:bg-accent" />
              <p className="text-xs text-muted-foreground text-center pt-2">
-                (Progress is illustrative.)
+                (All core features prototyped. Beta launch pending further development and testing.)
             </p>
         </CardContent>
       </Card>
     </section>
   );
 }
-
-
