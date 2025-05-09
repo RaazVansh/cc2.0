@@ -13,32 +13,71 @@ import { PlusCircle, XCircle, Loader2, AlertTriangle, ListChecks } from 'lucide-
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from '@/components/ui/scroll-area';
 
-const MAX_TARGET_CURRENCIES = 5; // Arbitrary limit
+const MAX_TARGET_CURRENCIES = 5;
+const DEFAULT_FROM_CURRENCY = 'USD';
+const defaultInitialTargets = ['EUR', 'GBP', 'JPY', 'CAD', 'AUD'];
 
 export function MultiCurrencyConverter() {
   const { currencies, loading: loadingCurrencies, error: errorCurrencies } = useCurrencies();
   const [amount, setAmount] = useState<string>('100');
-  const [fromCurrency, setFromCurrency] = useState<string>('USD');
-  const [targetCurrencies, setTargetCurrencies] = useState<string[]>(['EUR', 'GBP']);
+  const [fromCurrency, setFromCurrency] = useState<string>(DEFAULT_FROM_CURRENCY);
+  const [targetCurrencies, setTargetCurrencies] = useState<string[]>(
+    defaultInitialTargets.slice(0, MAX_TARGET_CURRENCIES)
+  );
   const [results, setResults] = useState<FrankfurterRate | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
+  useEffect(() => {
+    if (!currencies.length) return;
+
+    let currentFrom = fromCurrency;
+    // Ensure fromCurrency is valid or set a default
+    if (!currentFrom || !currencies.find(c => c.code === currentFrom)) {
+      currentFrom = currencies.find(c => c.code === DEFAULT_FROM_CURRENCY)?.code || currencies[0]?.code || '';
+      // Only call setFromCurrency if it's actually changing to prevent potential loops if fromCurrency itself was a dependency for another effect elsewhere.
+      if (fromCurrency !== currentFrom) {
+        setFromCurrency(currentFrom);
+      }
+    }
+
+    // Validate targetCurrencies: must exist, not be fromCurrency, be unique
+    let newTargets = targetCurrencies
+      .map(tc => currencies.find(c => c.code === tc)?.code) // Get valid codes from current state
+      .filter((tc): tc is string => !!tc) // Filter out invalid/undefined
+      .filter(tc => tc !== currentFrom) // Ensure not same as fromCurrency
+      .filter((value, index, self) => self.indexOf(value) === index); // Ensure uniqueness
+
+    // If after validation, we have fewer targets than desired (or initially), try to fill them
+    // This ensures that upon loading or if fromCurrency changes, the list is appropriately populated.
+    const desiredTargetCount = Math.min(MAX_TARGET_CURRENCIES, currencies.length -1); // -1 for fromCurrency
+
+    if (newTargets.length < desiredTargetCount) {
+        const potentialAdditions = currencies
+            .map(c => c.code)
+            .filter(code => code !== currentFrom && !newTargets.includes(code)); // Not fromCurrency and not already in newTargets
+        
+        newTargets.push(...potentialAdditions.slice(0, desiredTargetCount - newTargets.length));
+    }
+    
+    // Ensure we don't exceed MAX_TARGET_CURRENCIES
+    newTargets = newTargets.slice(0, MAX_TARGET_CURRENCIES);
+
+    // Only update if there's an actual change in the array content
+    if (JSON.stringify(targetCurrencies) !== JSON.stringify(newTargets)) {
+      setTargetCurrencies(newTargets);
+    }
+  }, [currencies, fromCurrency, targetCurrencies, setFromCurrency, setTargetCurrencies]);
+
+
   const handleAddTargetCurrency = () => {
     if (targetCurrencies.length < MAX_TARGET_CURRENCIES) {
-      // Find a currency not already selected
-      const nextCurrency = currencies.find(c => !targetCurrencies.includes(c.code) && c.code !== fromCurrency);
+      const nextCurrency = currencies.find(c => c.code !== fromCurrency && !targetCurrencies.includes(c.code));
       if (nextCurrency) {
         setTargetCurrencies([...targetCurrencies, nextCurrency.code]);
-      } else if (currencies.length > 0) {
-        // Fallback if all unique are used or only one currency left
-        const fallback = currencies.find(c => c.code !== fromCurrency && !targetCurrencies.includes(c.code)) || currencies[0];
-        if (fallback && fallback.code !== fromCurrency && !targetCurrencies.includes(fallback.code)) {
-             setTargetCurrencies([...targetCurrencies, fallback.code]);
-        } else {
-            toast({ title: "Cannot Add Currency", description: "No more unique currencies available to add.", variant: "default"});
-        }
+      } else {
+        toast({ title: "Cannot Add Currency", description: "No more unique currencies available to add.", variant: "default"});
       }
     } else {
         toast({ title: "Limit Reached", description: `You can select up to ${MAX_TARGET_CURRENCIES} target currencies.`, variant: "default"});
@@ -47,19 +86,18 @@ export function MultiCurrencyConverter() {
 
   const handleRemoveTargetCurrency = (index: number) => {
     setTargetCurrencies(targetCurrencies.filter((_, i) => i !== index));
-    setResults(null); // Clear results when a currency is removed
+    setResults(null); 
   };
 
   const handleTargetCurrencyChange = (index: number, value: string) => {
     const newTargets = [...targetCurrencies];
-    // Prevent selecting the same currency multiple times or same as fromCurrency
     if (value === fromCurrency || newTargets.some((t, i) => i !== index && t === value)) {
         toast({ title: "Invalid Selection", description: "Currency already selected or same as source.", variant: "destructive"});
         return;
     }
     newTargets[index] = value;
     setTargetCurrencies(newTargets);
-    setResults(null); // Clear results on change
+    setResults(null);
   };
 
   const handleConvert = useCallback(async () => {
@@ -96,21 +134,6 @@ export function MultiCurrencyConverter() {
     }
   }, [amount, fromCurrency, targetCurrencies, toast]);
   
-  useEffect(() => {
-    if (currencies.length > 0) {
-        if (!currencies.find(c => c.code === fromCurrency)) {
-            setFromCurrency(currencies[0]?.code || '');
-        }
-        const updatedTargets = targetCurrencies.filter(tc => currencies.find(c => c.code === tc));
-        if (updatedTargets.length === 0 && currencies.length > 1) {
-            setTargetCurrencies([currencies[1]?.code || '']);
-        } else if (updatedTargets.length > 0) { // Ensure targetCurrencies is not empty before setting
-            setTargetCurrencies(updatedTargets);
-        } else if (currencies.length > 0 && fromCurrency !== currencies[0]?.code) { // if only one currency and it's not the fromCurrency
-             setTargetCurrencies([currencies[0]?.code]);
-        }
-    }
-  }, [currencies, fromCurrency]); // Only run when currencies load or fromCurrency changes its validity
 
   if (loadingCurrencies) {
     return (
@@ -169,7 +192,7 @@ export function MultiCurrencyConverter() {
         <div className="space-y-3">
             <div className="flex justify-between items-center">
                 <label className="text-sm font-medium text-muted-foreground">To Currencies (max {MAX_TARGET_CURRENCIES})</label>
-                 <Button variant="outline" size="sm" onClick={handleAddTargetCurrency} disabled={targetCurrencies.length >= MAX_TARGET_CURRENCIES || currencies.length <= targetCurrencies.length +1 /* +1 for fromCurrency */}>
+                 <Button variant="outline" size="sm" onClick={handleAddTargetCurrency} disabled={targetCurrencies.length >= MAX_TARGET_CURRENCIES || currencies.length <= targetCurrencies.length +1 }>
                     <PlusCircle className="mr-2 h-4 w-4" /> Add Target
                 </Button>
             </div>
@@ -181,9 +204,11 @@ export function MultiCurrencyConverter() {
                 onChange={(value) => handleTargetCurrencyChange(index, value)}
                 placeholder={`Target currency ${index + 1}`}
               />
-              <Button variant="ghost" size="icon" onClick={() => handleRemoveTargetCurrency(index)} className="text-destructive hover:bg-destructive/10">
-                <XCircle className="h-5 w-5" />
-              </Button>
+              {targetCurrencies.length > 1 && ( // Only show remove button if more than one target
+                <Button variant="ghost" size="icon" onClick={() => handleRemoveTargetCurrency(index)} className="text-destructive hover:bg-destructive/10">
+                  <XCircle className="h-5 w-5" />
+                </Button>
+              )}
             </div>
           ))}
         </div>
@@ -221,4 +246,3 @@ export function MultiCurrencyConverter() {
     </Card>
   );
 }
-
