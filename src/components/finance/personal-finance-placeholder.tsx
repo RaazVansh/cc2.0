@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox"; // Added Checkbox import
-import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useCurrencies } from "@/hooks/use-currencies";
@@ -15,6 +15,7 @@ import { getLatestRates } from "@/lib/frankfurter";
 import { CurrencySelector } from "@/components/currency/currency-selector";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import ExpenseAnalytics from "./expense-analytics"; 
+import { useToast } from "@/hooks/use-toast";
 
 // Sample expense data for the chart
 const sampleExpenses = [
@@ -33,6 +34,24 @@ export function PersonalFinancePlaceholder() {
   const [budget, setBudget] = useState<number>(1000);
   const [convertedBudgets, setConvertedBudgets] = useState<{[key: string]: string}>({});
   const [fetchingRates, setFetchingRates] = useState(false);
+  const { toast } = useToast();
+
+  const [emailForAlerts, setEmailForAlerts] = useState("user@example.com");
+  const [emailSpendingAlertsEnabled, setEmailSpendingAlertsEnabled] = useState(true);
+  const [emailCurrencySpikeAlertsEnabled, setEmailCurrencySpikeAlertsEnabled] = useState(true);
+
+  const handleSaveEmailPreferences = () => {
+    // In a real app, this would make an API call to the backend
+    console.log("Saving email preferences:", {
+      email: emailForAlerts,
+      spendingAlerts: emailSpendingAlertsEnabled,
+      currencySpikeAlerts: emailCurrencySpikeAlertsEnabled,
+    });
+    toast({
+      title: "Email Preferences Updated (Simulated)",
+      description: "Your email notification settings have been saved.",
+    });
+  };
 
   const features = [
     {
@@ -88,15 +107,15 @@ export function PersonalFinancePlaceholder() {
       icon: <PieChart size={20} className="text-accent mr-2" />,
       details: "Tech: Recharts. Store categorized expenses by currency, display charts.",
       implemented: true,
-      isChart: true, // Special flag for handling chart component
+      isChart: true, 
     },
     {
       title: "Smart Alerts",
       description: "Get notified about unusual spending or currency spikes.",
       icon: <Bell size={20} className="text-accent mr-2" />,
       details: "Logic: User-defined thresholds, scheduled jobs. Notifications: Email/In-app.",
-      implemented: true, // Marked as implemented
-      content: ( // Added placeholder UI for Smart Alerts
+      implemented: true,
+      content: (
         <div className="space-y-3 pt-2 border-t mt-2">
           <div>
             <Label htmlFor="spendingThresholdAlert" className="text-xs text-muted-foreground">
@@ -110,18 +129,57 @@ export function PersonalFinancePlaceholder() {
             </Label>
             <Input id="currencySpikeAlert" type="number" placeholder="e.g., 5" className="text-sm mt-1" />
           </div>
+          
           <div className="pt-1">
-            <h4 className="text-xs font-medium text-muted-foreground mb-1">Notification Methods:</h4>
+            <h4 className="text-xs font-medium text-muted-foreground mb-1">In-App Notification Methods:</h4>
             <div className="flex items-center space-x-2">
-              <Checkbox id="emailNotificationsAlert" defaultChecked />
-              <Label htmlFor="emailNotificationsAlert" className="text-xs font-normal text-foreground cursor-pointer">Email</Label>
-            </div>
-            <div className="flex items-center space-x-2 mt-1">
               <Checkbox id="inAppNotificationsAlert" defaultChecked />
-              <Label htmlFor="inAppNotificationsAlert" className="text-xs font-normal text-foreground cursor-pointer">In-App</Label>
+              <Label htmlFor="inAppNotificationsAlert" className="text-xs font-normal text-foreground cursor-pointer">Pop-up / Toast</Label>
             </div>
           </div>
-          <p className="text-xs text-muted-foreground/70 italic pt-1">(Alert settings are illustrative and not functional.)</p>
+
+          <div className="pt-2 border-t mt-3 space-y-2">
+            <h4 className="text-xs font-medium text-muted-foreground mb-1 flex items-center">
+                <Mail size={14} className="mr-1.5 text-muted-foreground"/> Email Notification Preferences:
+            </h4>
+            <div>
+              <Label htmlFor="emailForAlertsInput" className="text-xs text-muted-foreground">
+                Notification Email Address
+              </Label>
+              <Input
+                id="emailForAlertsInput"
+                type="email"
+                placeholder="your.email@example.com"
+                className="text-sm mt-1"
+                value={emailForAlerts}
+                onChange={(e) => setEmailForAlerts(e.target.value)}
+              />
+            </div>
+            <div className="flex items-center space-x-2 mt-1">
+              <Checkbox
+                id="emailSpendingAlerts"
+                checked={emailSpendingAlertsEnabled}
+                onCheckedChange={(checked) => setEmailSpendingAlertsEnabled(Boolean(checked))}
+              />
+              <Label htmlFor="emailSpendingAlerts" className="text-xs font-normal text-foreground cursor-pointer">
+                Email for Spending Alerts
+              </Label>
+            </div>
+            <div className="flex items-center space-x-2 mt-1">
+              <Checkbox
+                id="emailCurrencySpikeAlerts"
+                checked={emailCurrencySpikeAlertsEnabled}
+                onCheckedChange={(checked) => setEmailCurrencySpikeAlertsEnabled(Boolean(checked))}
+              />
+              <Label htmlFor="emailCurrencySpikeAlerts" className="text-xs font-normal text-foreground cursor-pointer">
+                Email for Currency Spike Alerts
+              </Label>
+            </div>
+            <Button onClick={handleSaveEmailPreferences} size="sm" variant="outline" className="mt-2 w-full sm:w-auto text-xs">
+              Save Email Preferences
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground/70 italic pt-1">(Alert settings are illustrative and not fully functional without a backend.)</p>
         </div>
       )
     },
@@ -175,11 +233,13 @@ export function PersonalFinancePlaceholder() {
 
   useEffect(() => {
     const updatedBudgets: {[key: string]: string} = {};
-    Object.keys(fxRates).forEach((currency) => {
-      if (fxRates[currency]) {
-         updatedBudgets[currency] = (budget * fxRates[currency]).toFixed(2);
-      }
-    });
+    if (Object.keys(fxRates).length > 0 && budget > 0) {
+        Object.entries(fxRates).forEach(([currency, rate]) => {
+          if (rate) { // Ensure rate is valid
+             updatedBudgets[currency] = (budget * rate).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+          }
+        });
+    }
     setConvertedBudgets(updatedBudgets);
   }, [fxRates, budget]);
 
@@ -192,8 +252,8 @@ export function PersonalFinancePlaceholder() {
                 data-ai-hint="finance planning"
                 src="https://picsum.photos/seed/personalFinanceMain/1200/400"
                 alt="Personal Finance Integration Illustration"
-                fill // Changed from layout="fill"
-                objectFit="cover" // Kept objectFit
+                fill
+                style={{objectFit: "cover"}}
                 className="brightness-75"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex flex-col items-center justify-end p-6">
@@ -208,8 +268,8 @@ export function PersonalFinancePlaceholder() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         {features.map((feature) => (
-          <Card key={feature.title} className={`shadow-md hover:shadow-lg transition-shadow duration-200 flex flex-col ${feature.implemented ? 'border-accent' : 'border-border'}`}>
-            {!feature.isChart && ( // Don't render default CardHeader if it's a chart
+          <Card key={feature.title} className={`shadow-md hover:shadow-lg transition-shadow duration-200 flex flex-col ${feature.implemented ? 'border-accent/50' : 'border-border'}`}>
+            {!feature.isChart && (
               <CardHeader>
                 <CardTitle className="text-xl text-primary flex items-center">
                   {feature.icon} {feature.title}
@@ -224,6 +284,12 @@ export function PersonalFinancePlaceholder() {
                 <p className="text-sm text-muted-foreground">{feature.description}</p>
                 
                 {feature.implemented && feature.content && feature.content}
+                
+                {!feature.implemented && (
+                     <div className="p-3 bg-muted/50 rounded-md text-center text-sm text-muted-foreground italic">
+                        <Construction size={18} className="inline-block mr-2 text-primary" /> Feature under development.
+                    </div>
+                )}
                 
                 <p className="text-xs text-muted-foreground/70 italic pt-1 border-t border-dashed mt-2">{feature.details}</p>
               </CardContent>
@@ -268,13 +334,15 @@ export function PersonalFinancePlaceholder() {
             <ul className="text-sm text-muted-foreground space-y-1.5">
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Feature Planning & Design</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Core API Integration Strategy (Frankfurter)</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Budget Tracking & FX Implemented</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Expense Analytics Chart Implemented</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500" /> Smart Alerts UI Placeholder Added</li>
-            <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Security & Authentication Setup</li>
-            <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Initial Backend Development (Placeholder)</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500" /> Smart Alerts UI (In-App & Email Config) Added</li>
+            <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Transaction Categorization (UI Placeholder)</li>
+            <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Savings Goals (UI Placeholder)</li>
+            <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Security & Authentication Setup (Conceptual)</li>
             <li className="flex items-center text-muted-foreground/50"><Lock size={16} className="mr-2"/> Beta Launch</li>
             </ul>
-            <Progress value={60} className="mt-3 h-2 [&>div]:bg-accent" /> 
+            <Progress value={70} className="mt-3 h-2 [&>div]:bg-accent" /> 
              <p className="text-xs text-muted-foreground text-center pt-2">
                 (Progress is illustrative.)
             </p>
