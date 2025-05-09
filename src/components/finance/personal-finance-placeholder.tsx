@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -248,7 +249,7 @@ export function PersonalFinancePlaceholder() {
       description: "Automatically categorize transactions, aware of currency differences.",
       icon: <ReceiptText size={20} className="text-accent mr-2" />,
       details: "Tech: Regex/keyword detection or ML services. Store user-specific rules.",
-      implemented: true,
+      implemented: true, // Marking as true to show the content for illustration
       content: (
         <div className="space-y-3 pt-2 border-t mt-2">
           <Button onClick={handleIllustrativeCategorize} disabled={categorizingLoading} size="sm" className="w-full sm:w-auto text-xs">
@@ -295,7 +296,7 @@ export function PersonalFinancePlaceholder() {
       title: "Security",
       description: "Robust security measures to protect your financial data.",
       icon: <Lock size={20} className="text-accent mr-2" />,
-      details: "Tech: Google OAuth 2.0 for authentication, JWT for session management, HTTPS, input sanitization. React-based frontend components will handle the login flow. Ensuring data privacy and security.",
+      details: "Tech: OAuth 2.0, JWT, HTTPS, input sanitization. Ensuring data privacy and security.",
       implemented: false,
     }
   ];
