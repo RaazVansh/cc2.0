@@ -7,14 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
-import { Wallet, PieChart, Link2, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle } from "lucide-react";
+import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useCurrencies } from "@/hooks/use-currencies";
 import { getLatestRates } from "@/lib/frankfurter";
 import { CurrencySelector } from "@/components/currency/currency-selector";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import ExpenseAnalytics from "./expense-analytics"; // Added import
+import ExpenseAnalytics from "./expense-analytics"; 
 
 const features = [
   {
@@ -29,13 +29,7 @@ const features = [
     description: "Visualize where your money goes — in any currency.",
     icon: <PieChart size={20} className="text-accent mr-2" />,
     details: "Tech: Recharts. Store categorized expenses by currency, display charts.",
-    implemented: true, // Mark as implemented for this card
-  },
-  {
-    title: "Bank Sync",
-    description: "Connect your bank accounts for seamless transaction imports.",
-    icon: <Link2 size={20} className="text-accent mr-2" />,
-    details: "API: Plaid or Salt Edge. Securely authenticate, fetch and map transactions.",
+    implemented: true,
   },
   {
     title: "Smart Alerts",
@@ -254,3 +248,4 @@ export function PersonalFinancePlaceholder() {
     </section>
   );
 }
+
