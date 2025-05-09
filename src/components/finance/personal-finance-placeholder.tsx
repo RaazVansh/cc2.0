@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail } from "lucide-react";
+import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useCurrencies } from "@/hooks/use-currencies";
@@ -16,6 +16,8 @@ import { CurrencySelector } from "@/components/currency/currency-selector";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import ExpenseAnalytics from "./expense-analytics"; 
 import { useToast } from "@/hooks/use-toast";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
 
 // Sample expense data for the chart
 const sampleExpenses = [
@@ -25,6 +27,42 @@ const sampleExpenses = [
   { category: "Bills", amount: 150, currency: "USD" },
   { category: "Shopping", amount: 90, currency: "USD" },
 ];
+
+// Sample transactions for categorization illustration
+const sampleCategorizationTransactions = [
+  { id: 1, description: "McDonald's Big Mac", amount: 10, currency: "USD" },
+  { id: 2, description: "Spotify Premium", amount: 999, currency: "INR" },
+  { id: 3, description: "Uber Ride", amount: 20, currency: "GBP" },
+  { id: 4, description: "Flipkart Order", amount: 2000, currency: "INR" },
+  { id: 5, description: "Shell Gas", amount: 30, currency: "USD" },
+];
+
+// Simplified categorization logic for illustration
+const keywordRules = {
+  Food: ["mcdonald", "burger", "restaurant", "cafe", "starbucks"],
+  Transport: ["uber", "lyft", "taxi", "bus", "train", "shell gas"],
+  Shopping: ["amazon", "walmart", "ebay", "flipkart"],
+  Entertainment: ["netflix", "spotify", "movie", "cinema", "games"],
+  Utilities: ["electricity", "gas bill", "internet", "water"],
+};
+const userRules = {
+  "Spotify Premium": "Entertainment",
+  "Shell Gas": "Transport",
+};
+const fxRatesStatic = { USD: 1, EUR: 1.1, INR: 0.012, GBP: 1.25 };
+
+function getCategoryIllustrative(description: string) {
+  const lowerDesc = description.toLowerCase();
+  for (const rule in userRules) {
+    if (lowerDesc.includes(rule.toLowerCase())) return userRules[rule];
+  }
+  for (const category in keywordRules) {
+    for (const keyword of keywordRules[category]) {
+      if (lowerDesc.includes(keyword)) return category;
+    }
+  }
+  return "Uncategorized";
+}
 
 
 export function PersonalFinancePlaceholder() {
@@ -39,6 +77,29 @@ export function PersonalFinancePlaceholder() {
   const [emailForAlerts, setEmailForAlerts] = useState("user@example.com");
   const [emailSpendingAlertsEnabled, setEmailSpendingAlertsEnabled] = useState(true);
   const [emailCurrencySpikeAlertsEnabled, setEmailCurrencySpikeAlertsEnabled] = useState(true);
+
+  const [categorizedTransactions, setCategorizedTransactions] = useState<any[]>([]);
+  const [categorizingLoading, setCategorizingLoading] = useState(false);
+
+  const handleIllustrativeCategorize = () => {
+    setCategorizingLoading(true);
+    setTimeout(() => { // Simulate API call
+      const categorized = sampleCategorizationTransactions.map((txn) => {
+        const category = getCategoryIllustrative(txn.description);
+        const fxRate = fxRatesStatic[txn.currency] || 1;
+        const normalizedAmount = txn.amount * fxRate;
+        return {
+          ...txn,
+          category,
+          normalizedAmount,
+          normalizedCurrency: "USD",
+        };
+      });
+      setCategorizedTransactions(categorized);
+      setCategorizingLoading(false);
+      toast({ title: "Transactions Categorized (Illustrative)", description: "Sample transactions have been processed." });
+    }, 1000);
+  };
 
   const handleSaveEmailPreferences = () => {
     // In a real app, this would make an API call to the backend
@@ -188,19 +249,55 @@ export function PersonalFinancePlaceholder() {
       description: "Automatically categorize transactions, aware of currency differences.",
       icon: <ReceiptText size={20} className="text-accent mr-2" />,
       details: "Tech: Regex/keyword detection or ML services. Store user-specific rules.",
-      implemented: false, // Explicitly false or omit for default handling
+      implemented: true,
+      content: (
+        <div className="space-y-3 pt-2 border-t mt-2">
+          <Button onClick={handleIllustrativeCategorize} disabled={categorizingLoading} size="sm" className="w-full sm:w-auto text-xs">
+            {categorizingLoading ? "Categorizing..." : "Categorize Sample Transactions (Illustrative)"}
+          </Button>
+          {categorizedTransactions.length > 0 && (
+            <ScrollArea className="h-48 mt-2 border rounded-md">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-xs">Description</TableHead>
+                    <TableHead className="text-xs text-right">Amount</TableHead>
+                    <TableHead className="text-xs">Currency</TableHead>
+                    <TableHead className="text-xs">Category</TableHead>
+                    <TableHead className="text-xs text-right">USD (Norm.)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {categorizedTransactions.map((txn) => (
+                    <TableRow key={txn.id}>
+                      <TableCell className="text-xs font-medium">{txn.description}</TableCell>
+                      <TableCell className="text-xs text-right">{txn.amount.toLocaleString()}</TableCell>
+                      <TableCell className="text-xs">{txn.currency}</TableCell>
+                      <TableCell className="text-xs">{txn.category}</TableCell>
+                      <TableCell className="text-xs text-right">${txn.normalizedAmount.toFixed(2)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </ScrollArea>
+          )}
+           <p className="text-xs text-muted-foreground/70 italic pt-1">(This is an illustrative example. Full backend integration is required for live data.)</p>
+        </div>
+      )
     },
     {
       title: "Savings Goals",
       description: "Set and track monthly savings goals with FX adjustments.",
       icon: <Target size={20} className="text-accent mr-2" />,
       details: "Database: User-defined goals, adjust with FX rates, show progress.",
+      implemented: false,
     },
     {
       title: "Security",
       description: "Robust security measures to protect your financial data.",
       icon: <Lock size={20} className="text-accent mr-2" />,
       details: "Tech: OAuth 2.0, JWT, HTTPS, input sanitization. Ensuring data privacy and security.",
+      implemented: false,
     }
   ];
 
@@ -274,7 +371,7 @@ export function PersonalFinancePlaceholder() {
               <CardHeader>
                 <CardTitle className="text-xl text-primary flex items-center">
                   {feature.icon} {feature.title}
-                  {feature.implemented && <CheckCircle size={18} className="text-green-500 ml-auto" />}
+                  {feature.implemented ? <CheckCircle size={18} className="text-green-500 ml-auto" /> : <Construction size={18} className="text-yellow-500 ml-auto" />}
                 </CardTitle>
               </CardHeader>
             )}
@@ -309,19 +406,19 @@ export function PersonalFinancePlaceholder() {
 
       <Card className="bg-secondary/30 p-6 rounded-xl shadow-inner mb-8 border border-secondary">
         <CardHeader className="p-0 pb-4 items-center text-center">
-            <Construction className="h-10 w-10 text-primary mx-auto mb-3" />
-            <CardTitle className="text-2xl text-primary">🚧 More Features Coming Soon!</CardTitle>
+            <FileSpreadsheet className="h-10 w-10 text-primary mx-auto mb-3" /> {/* Changed icon for variety */}
+            <CardTitle className="text-2xl text-primary">🚀 More Integrations Planned!</CardTitle>
         </CardHeader>
         <CardContent className="p-0 text-center">
             <p className="text-muted-foreground mb-4">
-            We are working hard to bring you seamless integration with your favorite personal finance tools.
-            Stay tuned for updates!
+            We aim to connect with popular tools like Mint, YNAB, and PocketGuard.
+            Sign up for updates on new integrations!
             </p>
             <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
             <Input type="email" placeholder="Enter your email for updates" className="flex-1 text-sm" aria-label="Email for updates"/>
             <Button disabled className="bg-accent hover:bg-accent/90 text-accent-foreground">Notify Me</Button>
             </div>
-            <p className="text-xs text-muted-foreground text-center pt-2">
+             <p className="text-xs text-muted-foreground text-center pt-2">
                 (This form is a placeholder and not functional yet.)
             </p>
         </CardContent>
@@ -338,12 +435,12 @@ export function PersonalFinancePlaceholder() {
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Budget Tracking & FX Implemented</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Expense Analytics Chart Implemented</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500" /> Smart Alerts UI (In-App & Email Config) Added</li>
-            <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Transaction Categorization (UI Placeholder)</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Transaction Categorization (Illustrative UI)</li>
             <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Savings Goals (UI Placeholder)</li>
             <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Security & Authentication Setup (Conceptual)</li>
             <li className="flex items-center text-muted-foreground/50"><Lock size={16} className="mr-2"/> Beta Launch</li>
             </ul>
-            <Progress value={70} className="mt-3 h-2 [&>div]:bg-accent" /> 
+            <Progress value={75} className="mt-3 h-2 [&>div]:bg-accent" /> 
              <p className="text-xs text-muted-foreground text-center pt-2">
                 (Progress is illustrative.)
             </p>
