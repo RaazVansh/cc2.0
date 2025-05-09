@@ -8,11 +8,11 @@ interface SpeechRecognitionHook {
   error: string | null;
   startListening: () => void;
   stopListening: () => void;
+  clearTranscript: () => void; // Added to allow explicit clearing
   isSupported: boolean;
-  permissionStatus: 'prompt' | 'granted' | 'denied' | 'unavailable'; // unavailable means API not supported
+  permissionStatus: 'prompt' | 'granted' | 'denied' | 'unavailable';
 }
 
-// Ensure SpeechRecognition types are available
 declare global {
   interface Window {
     SpeechRecognition: typeof SpeechRecognition | undefined;
@@ -33,23 +33,26 @@ export function useSpeechRecognition(): SpeechRecognitionHook {
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognitionAPI) {
       setIsSupported(true);
-      setPermissionStatus('prompt'); // Assume prompt initially, will be updated by permission check
+      setPermissionStatus('prompt'); 
       recognitionRef.current = new SpeechRecognitionAPI();
-      recognitionRef.current.continuous = false; // Process single utterances
-      recognitionRef.current.interimResults = true; // Get interim results for faster feedback
+      recognitionRef.current.continuous = false; 
+      recognitionRef.current.interimResults = true;
       recognitionRef.current.lang = 'en-US';
 
       recognitionRef.current.onstart = () => {
+        console.log("[SpeechRecognition] onstart: Listening started.");
         setIsListening(true);
         setError(null);
       };
 
       recognitionRef.current.onend = () => {
+        console.log("[SpeechRecognition] onend: Listening ended.");
         setIsListening(false);
+        // Note: transcript is not cleared here, it holds the last result
       };
 
-      recognitionRef.current.onerror = (event) => {
-        console.error('Speech recognition error:', event.error);
+      recognitionRef.current.onerror = (event: SpeechRecognitionErrorEvent) => {
+        console.error('[SpeechRecognition] onerror: Error occurred:', event.error);
         if (event.error === 'no-speech') {
           setError('No speech was detected. Please try again.');
         } else if (event.error === 'audio-capture') {
@@ -58,44 +61,35 @@ export function useSpeechRecognition(): SpeechRecognitionHook {
           setError('Microphone access denied. Please enable microphone permissions in your browser settings.');
           setPermissionStatus('denied');
         } else {
-          setError(`An error occurred: ${event.error}`);
+          setError(`An error occurred during speech recognition: ${event.error}`);
         }
         setIsListening(false);
       };
 
-      recognitionRef.current.onresult = (event) => {
-        let finalTranscript = '';
-        let interimTranscript = '';
+      recognitionRef.current.onresult = (event: SpeechRecognitionEvent) => {
+        let finalTranscriptSegment = '';
+        // let interimTranscriptSegment = ''; // If needed for UI feedback during speech
         for (let i = event.resultIndex; i < event.results.length; ++i) {
           if (event.results[i].isFinal) {
-            finalTranscript += event.results[i][0].transcript;
+            finalTranscriptSegment += event.results[i][0].transcript;
           } else {
-            interimTranscript += event.results[i][0].transcript;
+            // interimTranscriptSegment += event.results[i][0].transcript;
           }
         }
-        // For now, we only update with final transcript to avoid too many re-renders for AI processing
-        // but you can use interim for UI feedback
-        if (finalTranscript) {
-             setTranscript(finalTranscript);
-        } else {
-            // Optionally provide interim feedback to UI if needed
-            // setTranscript(interimTranscript); // This could be a separate state for UI display
+        if (finalTranscriptSegment) {
+          console.log("[SpeechRecognition] onresult: Final transcript segment:", finalTranscriptSegment);
+          setTranscript(prev => prev + finalTranscriptSegment); // Append final segments
         }
       };
 
-      // Check initial permission status
       if (navigator.permissions) {
         navigator.permissions.query({ name: 'microphone' as PermissionName }).then(status => {
           setPermissionStatus(status.state);
           status.onchange = () => setPermissionStatus(status.state);
         }).catch(() => {
-            // Fallback for browsers that might not support navigator.permissions for microphone well
-            // or if it errors out. Assume prompt.
             setPermissionStatus('prompt');
         });
       }
-
-
     } else {
       setIsSupported(false);
       setPermissionStatus('unavailable');
@@ -104,13 +98,25 @@ export function useSpeechRecognition(): SpeechRecognitionHook {
 
     return () => {
       if (recognitionRef.current) {
+        recognitionRef.current.onstart = null;
+        recognitionRef.current.onend = null;
+        recognitionRef.current.onerror = null;
+        recognitionRef.current.onresult = null;
         recognitionRef.current.stop();
       }
     };
   }, []);
 
+  const clearTranscript = useCallback(() => {
+    console.log("[SpeechRecognition] clearTranscript called.");
+    setTranscript('');
+  }, []);
+
   const startListening = useCallback(() => {
-    if (!recognitionRef.current || isListening) return;
+    if (!recognitionRef.current || isListening) {
+      console.log("[SpeechRecognition] startListening: Already listening or not supported/initialized.");
+      return;
+    }
     if (permissionStatus === 'denied') {
         setError('Microphone access denied. Please enable microphone permissions in your browser settings.');
         return;
@@ -119,22 +125,27 @@ export function useSpeechRecognition(): SpeechRecognitionHook {
         setError('Speech recognition is not supported or microphone is unavailable.');
         return;
     }
-    setTranscript(''); // Clear previous transcript
+    console.log("[SpeechRecognition] startListening: Clearing transcript and starting recognition.");
+    setTranscript(''); // Clear previous transcript before starting a new session
+    setError(null); // Clear previous errors
     try {
         recognitionRef.current.start();
     } catch (e: any) {
-        // This can happen if start() is called too soon after a previous stop()
-        // or if there's an issue with the speech recognition service.
-        console.error("Error starting speech recognition:", e);
+        console.error("[SpeechRecognition] Error starting speech recognition:", e);
         setError("Could not start voice recognition. Please try again.");
         setIsListening(false);
     }
   }, [isListening, permissionStatus]);
 
   const stopListening = useCallback(() => {
-    if (!recognitionRef.current || !isListening) return;
+    if (!recognitionRef.current || !isListening) {
+      console.log("[SpeechRecognition] stopListening: Not listening or not initialized.");
+      return;
+    }
+    console.log("[SpeechRecognition] stopListening: Stopping recognition.");
     recognitionRef.current.stop();
+    // isListening will be set to false by the 'onend' event
   }, [isListening]);
 
-  return { isListening, transcript, error, startListening, stopListening, isSupported, permissionStatus };
+  return { isListening, transcript, error, startListening, stopListening, clearTranscript, isSupported, permissionStatus };
 }

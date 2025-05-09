@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Mic, MicOff, Loader2, AlertTriangle, Bot } from 'lucide-react';
 import { useSpeechRecognition } from '@/hooks/use-speech-recognition';
@@ -15,7 +14,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { useRouter } from 'next/navigation'; // For navigation actions
+import { useRouter } from 'next/navigation'; 
 import { Progress } from '@/components/ui/progress';
 
 
@@ -27,13 +26,16 @@ export function VoiceAssistantTool() {
     startListening,
     stopListening,
     isSupported,
-    permissionStatus
+    permissionStatus,
+    clearTranscript, // Added from useSpeechRecognition if it exists, or manage locally
   } = useSpeechRecognition();
   const [isProcessing, setIsProcessing] = useState(false);
   const [aiResponse, setAiResponse] = useState<AiVoiceAssistantOutput | null>(null);
   const [showDialog, setShowDialog] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
+  const prevTranscriptRef = useRef<string | null>(null); // To avoid reprocessing the same transcript
+
 
   useEffect(() => {
     if (speechError) {
@@ -51,7 +53,8 @@ export function VoiceAssistantTool() {
   }, [speechError, toast]);
 
   const handleAIAction = useCallback((response: AiVoiceAssistantOutput) => {
-    setShowDialog(true); // Ensure dialog is open to show response / action
+    console.log("[VoiceAssistant] Handling AI Action:", response.action, "Parameters:", response.parameters);
+    setShowDialog(true); 
     switch (response.action) {
       case 'convertCurrency':
         const { amount, fromCurrency, toCurrency } = response.parameters;
@@ -100,44 +103,70 @@ export function VoiceAssistantTool() {
   }, [router, toast]);
   
   const handleProcessCommand = useCallback(async (command: string) => {
+    console.log("[VoiceAssistant] Received command for processing:", command);
     if (!command.trim()) {
-      setShowDialog(false); 
+      console.log("[VoiceAssistant] Empty command, resetting state.");
+      setAiResponse({ action: "idle", parameters: {}, spokenResponse: "No command heard. Please try again." });
+      setIsProcessing(false);
+      // setShowDialog(true); // Keep dialog open to show this message.
       return;
     }
 
+    console.log("[VoiceAssistant] Setting isProcessing to true.");
     setIsProcessing(true);
-    setAiResponse(null);
-    setShowDialog(true); 
+    setAiResponse(null); 
+
     try {
+      console.log("[VoiceAssistant] Calling aiVoiceAssistant flow with command:", command);
       const response = await aiVoiceAssistant({ voiceCommand: command });
+      console.log("[VoiceAssistant] AI flow response received:", response);
+
       setAiResponse(response);
       
-      if (response.spokenResponse && window.speechSynthesis) {
+      if (response.spokenResponse && window.speechSynthesis && typeof window.speechSynthesis.speak === 'function') {
+        console.log("[VoiceAssistant] Speaking AI response:", response.spokenResponse);
         const utterance = new SpeechSynthesisUtterance(response.spokenResponse);
         window.speechSynthesis.speak(utterance);
+      } else {
+        console.log("[VoiceAssistant] Speech synthesis not available or no spoken response.");
       }
       
       handleAIAction(response);
 
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Failed to process voice command.";
-      console.error("AI Processing Error in handleProcessCommand:", err);
+      console.error("[VoiceAssistant] Error in handleProcessCommand:", err); 
       toast({
         title: "AI Processing Error",
         description: errorMessage,
         variant: "destructive",
       });
-      setAiResponse({ action: "error", parameters: {}, spokenResponse: `Sorry, I encountered an error processing your command. ${errorMessage}` });
-      setShowDialog(true);
+      setAiResponse({ action: "error", parameters: {}, spokenResponse: `Sorry, I encountered an error: ${errorMessage}` });
     } finally {
-      setIsProcessing(false);
+      console.log("[VoiceAssistant] handleProcessCommand finally block. Setting isProcessing to false.");
+      setIsProcessing(false); 
     }
   }, [toast, handleAIAction]); 
 
   useEffect(() => {
-    if (transcript && !isListening && !isProcessing) { 
+    // Process only if:
+    // 1. There's a non-empty transcript.
+    // 2. Not currently listening.
+    // 3. Not already processing (state).
+    // 4. Transcript is different from the last one processed.
+    if (transcript && transcript.trim() && !isListening && !isProcessing && transcript !== prevTranscriptRef.current) {
+      console.log("[VoiceAssistant] useEffect: Conditions met. Processing new transcript:", transcript);
+      prevTranscriptRef.current = transcript; // Mark as processed for this run
       handleProcessCommand(transcript);
+    } else if (transcript && transcript.trim() && !isListening && !isProcessing && transcript === prevTranscriptRef.current) {
+      // This log helps understand if we are skipping due to same transcript
+      console.log("[VoiceAssistant] useEffect: Transcript is the same as previously processed, skipping re-processing. Transcript:", transcript);
+    } else if (isProcessing) {
+      console.log("[VoiceAssistant] useEffect: Skipping because isProcessing is true.");
+    } else if (isListening) {
+      console.log("[VoiceAssistant] useEffect: Skipping because isListening is true.");
     }
+
   }, [transcript, isListening, isProcessing, handleProcessCommand]);
 
 
@@ -154,9 +183,14 @@ export function VoiceAssistantTool() {
     }
 
     if (isListening) {
+      console.log("[VoiceAssistant] Stopping listening.");
       stopListening();
     } else {
-      // setTranscript(''); // This was the problematic line, removed as useSpeechRecognition handles it.
+      console.log("[VoiceAssistant] Starting listening.");
+      if (typeof clearTranscript === 'function') {
+        clearTranscript(); // Ensure transcript is cleared if provided by hook
+      }
+      prevTranscriptRef.current = null; // Reset acks for new listening session
       setAiResponse(null); 
       setShowDialog(true); 
       startListening();
@@ -190,7 +224,9 @@ export function VoiceAssistantTool() {
         </div>
       );
     }
-    if (isProcessing) {
+    // Check isProcessing AND if there's no aiResponse yet to show "Processing"
+    // If aiResponse is set, it means processing finished, so show the response instead.
+    if (isProcessing && !aiResponse) {
       return (
         <div className="text-center space-y-3">
           <Loader2 className="h-12 w-12 mx-auto text-accent animate-spin" />
@@ -199,7 +235,7 @@ export function VoiceAssistantTool() {
         </div>
       );
     }
-    if (aiResponse) {
+    if (aiResponse) { // If not listening and not processing (or processing done), and there's an AI response
       return (
         <div className="space-y-3">
           <div className="flex items-start gap-3">
@@ -213,6 +249,7 @@ export function VoiceAssistantTool() {
         </div>
       );
     }
+    // Default state: ready to listen
     return (
         <div className="text-center space-y-3">
             <Mic className="h-12 w-12 mx-auto text-muted-foreground" />
@@ -242,7 +279,7 @@ export function VoiceAssistantTool() {
           setShowDialog(isOpen);
           if (!isOpen) { 
               if (isListening) stopListening();
-              setIsProcessing(false);
+              //setIsProcessing(false); // Don't abruptly stop processing if dialog is closed externally
           }
       }}>
         <DialogContent className="sm:max-w-md">
@@ -251,7 +288,7 @@ export function VoiceAssistantTool() {
                 <Mic className="h-6 w-6 text-accent"/> Voice Assistant
             </DialogTitle>
             <DialogDescription>
-              {isListening ? "Listening for your command..." : isProcessing ? "Processing your command..." : aiResponse ? "Here's the response:" : "What can I help you with?"}
+              {isListening ? "Listening for your command..." : (isProcessing && !aiResponse) ? "Processing your command..." : aiResponse ? "Here's the response:" : "What can I help you with?"}
             </DialogDescription>
           </DialogHeader>
           
@@ -262,10 +299,10 @@ export function VoiceAssistantTool() {
           <DialogFooter className="sm:justify-center">
             <Button type="button" variant="outline" onClick={() => {
                 if (isListening) stopListening();
-                setIsProcessing(false);
+                // setIsProcessing(false); // Don't change processing state here, let the flow finish
                 setShowDialog(false);
             }}>
-                {isListening || isProcessing ? "Cancel" : "Close"}
+                {isListening || (isProcessing && !aiResponse) ? "Cancel" : "Close"}
             </Button>
             
             { !isListening && !isProcessing && isSupported && permissionStatus === 'granted' && !(aiResponse?.action === 'error' && (aiResponse.spokenResponse.includes('not supported') || aiResponse.spokenResponse.includes('denied') || aiResponse.spokenResponse.includes('unavailable'))) && !speechError && (
