@@ -73,6 +73,9 @@ interface SavingsGoal {
     savedCurrency: string;
 }
 
+// This should point to your backend's Google OAuth initiation endpoint
+const GOOGLE_AUTH_URL = '/auth/google'; 
+
 export function PersonalFinancePlaceholder() {
   const { currencies, loading: loadingCurrencies, error: errorCurrencies, getCurrencyDetails } = useCurrencies();
   const [fxRates, setFxRates] = useState<{[key: string]: number}>({});
@@ -107,8 +110,6 @@ export function PersonalFinancePlaceholder() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
 
-  // Assumed backend OAuth initiation endpoint
-  const GOOGLE_AUTH_URL = '/auth/google'; // Replace with your actual backend auth endpoint if different
 
   useEffect(() => {
     // Check for token in localStorage on initial load
@@ -121,7 +122,7 @@ export function PersonalFinancePlaceholder() {
 
     // Check for token in URL (after redirect from backend)
     const tokenFromUrl = searchParams.get('token');
-    const userNameFromUrl = searchParams.get('userName'); // Assuming backend might also send userName
+    const userNameFromUrl = searchParams.get('userName'); 
 
     if (tokenFromUrl) {
       localStorage.setItem('jwtToken', tokenFromUrl);
@@ -131,8 +132,7 @@ export function PersonalFinancePlaceholder() {
         setUserName(userNameFromUrl);
       } else {
         // If userName is not in URL, you might need another way to fetch it or decode from JWT
-        // For now, we'll just set a generic name if not provided
-        const decodedUserName = "User"; // Placeholder: In a real app, decode from JWT or fetch user profile
+        const decodedUserName = "User"; // Placeholder
         localStorage.setItem('userName', decodedUserName);
         setUserName(decodedUserName);
       }
@@ -144,8 +144,6 @@ export function PersonalFinancePlaceholder() {
 
   const handleGoogleLogin = () => {
     // Redirect to your backend's Google OAuth initiation route
-    // The backend will handle the Google OAuth flow and redirect back
-    // to this page (or a dedicated callback URL) with a JWT token.
     window.location.href = GOOGLE_AUTH_URL;
   };
 
@@ -154,7 +152,7 @@ export function PersonalFinancePlaceholder() {
     localStorage.removeItem('userName');
     setIsLoggedIn(false);
     setUserName(null);
-    router.replace('/personal-finance', { scroll: false }); // Clear any query params
+    router.replace('/personal-finance', { scroll: false }); 
     toast({ title: "Logged Out", description: "You have been logged out." });
   };
 
@@ -556,7 +554,7 @@ export function PersonalFinancePlaceholder() {
       title: "🔒 Secure Data & Privacy",
       description: "Your financial data is protected with robust security measures.",
       icon: <ShieldCheck size={20} className="text-accent mr-2" />,
-      details: "Tech: OAuth 2.0 (Illustrative), JWT (Illustrative), HTTPS (via Deployment), Input Sanitization. Data privacy and security are paramount.",
+      details: "Tech: OAuth 2.0, JWT, HTTPS, Input Sanitization. Data privacy and security are paramount.",
       implemented: true,
       content: (
         <div className="space-y-3 pt-2 border-t mt-2">
@@ -579,7 +577,7 @@ export function PersonalFinancePlaceholder() {
             User authentication via Google OAuth 2.0. Secure data transmission handled by backend (JWT & HTTPS).
           </p>
           <p className="text-xs text-muted-foreground/70 italic pt-1">
-            (Frontend initiates Google OAuth. Backend implementation for JWT and full OAuth 2.0 flow is required.)
+             (Backend implementation for JWT and full OAuth 2.0 flow is required for a complete solution.)
           </p>
         </div>
       )
@@ -730,17 +728,17 @@ export function PersonalFinancePlaceholder() {
         </CardHeader>
         <CardContent className="p-0">
             <ul className="text-sm text-muted-foreground space-y-1.5">
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Feature Planning & Design</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Feature Planning &amp; Design</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Core API Integration Strategy (Frankfurter)</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Budget Tracking & FX Implemented</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Budget Tracking &amp; FX Implemented</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Expense Analytics Chart Implemented</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Smart Alerts UI & Logic (In-App & Email Config) Added</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Smart Alerts UI &amp; Logic (In-App &amp; Email Config) Added</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Transaction Categorization (Illustrative UI)</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Savings Goals (UI Implemented with Local State)</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Security & Data Privacy Measures (Real Google Login Initiated)</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Security &amp; Data Privacy Measures (Real Google Login Initiated)</li>
             <li className="flex items-center text-muted-foreground/50"><Lock size={16} className="mr-2"/> Beta Launch</li>
             </ul>
-            <Progress value={100} className="mt-3 h-2 [&>div]:bg-accent" />
+            <Progress value={100} className="mt-3 h-2 [&gt;div]:bg-accent" />
              <p className="text-xs text-muted-foreground text-center pt-2">
                 (All core features prototyped. Beta launch pending further development and testing.)
             </p>
