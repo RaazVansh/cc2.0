@@ -86,7 +86,7 @@ export function PersonalFinancePlaceholder() {
     setTimeout(() => { // Simulate API call
       const categorized = sampleCategorizationTransactions.map((txn) => {
         const category = getCategoryIllustrative(txn.description);
-        const fxRate = fxRatesStatic[txn.currency] || 1;
+        const fxRate = fxRatesStatic[txn.currency] || 1; // Use static rates for illustration
         const normalizedAmount = txn.amount * fxRate;
         return {
           ...txn,
@@ -292,28 +292,6 @@ export function PersonalFinancePlaceholder() {
       details: "Database: User-defined goals, adjust with FX rates, show progress.",
       implemented: false,
     },
-    {
-      title: "Security",
-      description: "Robust security measures to protect your financial data.",
-      icon: <Lock size={20} className="text-accent mr-2" />,
-      details: "Tech: OAuth 2.0, JWT, HTTPS, input sanitization, CORS, secure token storage. Ensuring data privacy and security.",
-      implemented: false,
-      content: (
-        <div className="space-y-2 pt-2 border-t mt-2">
-            <h4 className="text-sm font-medium text-muted-foreground mb-1">Key Security Layers:</h4>
-            <ul className="list-disc list-inside text-xs text-foreground/90 space-y-1 pl-4">
-                <li><ShieldCheck size={14} className="inline mr-1.5 text-green-500" />OAuth 2.0 (e.g., Google Login via Passport.js)</li>
-                <li><ShieldCheck size={14} className="inline mr-1.5 text-green-500" />JWT for session management with expiration & signature</li>
-                <li><ShieldCheck size={14} className="inline mr-1.5 text-green-500" />HTTPS for encrypted data transmission (via deployment platform)</li>
-                <li><ShieldCheck size={14} className="inline mr-1.5 text-green-500" />Input Sanitization (e.g., using express-validator)</li>
-                <li><ShieldCheck size={14} className="inline mr-1.5 text-green-500" />CORS Protection (allowing only frontend origin)</li>
-                <li><ShieldCheck size={14} className="inline mr-1.5 text-green-500" />Secure Token Storage (e.g., localStorage or HttpOnly cookies)</li>
-                <li><ShieldCheck size={14} className="inline mr-1.5 text-green-500" />Secure HTTP Headers (e.g., via Helmet.js)</li>
-            </ul>
-            <p className="text-xs text-muted-foreground/70 italic pt-1">(Backend setup required for full implementation. This card outlines the planned approach.)</p>
-        </div>
-      )
-    }
   ];
 
 
@@ -458,10 +436,9 @@ export function PersonalFinancePlaceholder() {
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500" /> Smart Alerts UI (In-App & Email Config) Added</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Transaction Categorization (Illustrative UI)</li>
             <li className="flex items-center"><Construction size={16} className="mr-2 text-yellow-500"/> Savings Goals (UI Placeholder)</li>
-            <li className="flex items-center"><Construction size={16} className="mr-2 text-yellow-500"/> Security & Authentication Setup (Conceptual - UI Updated)</li>
             <li className="flex items-center text-muted-foreground/50"><Lock size={16} className="mr-2"/> Beta Launch</li>
             </ul>
-            <Progress value={80} className="mt-3 h-2 [&>div]:bg-accent" />
+            <Progress value={85} className="mt-3 h-2 [&>div]:bg-accent" />
              <p className="text-xs text-muted-foreground text-center pt-2">
                 (Progress is illustrative.)
             </p>
