@@ -188,6 +188,7 @@ export function PersonalFinancePlaceholder() {
       description: "Automatically categorize transactions, aware of currency differences.",
       icon: <ReceiptText size={20} className="text-accent mr-2" />,
       details: "Tech: Regex/keyword detection or ML services. Store user-specific rules.",
+      implemented: false, // Explicitly false or omit for default handling
     },
     {
       title: "Savings Goals",
