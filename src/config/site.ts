@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Home, Star, Zap, MapPin, Calculator, Wallet, Settings, BarChart3 } from 'lucide-react';
+import { Home, Star, Zap, MapPin, Calculator, Wallet, BellRing } from 'lucide-react'; // Added BellRing
 
 export type NavItem = {
   title: string;
@@ -44,6 +44,10 @@ export const siteConfig = {
         href: "/personal-finance",
         icon: Wallet,
     },
+    {
+      title: "Rate Alerts", // New Nav Item
+      href: "/rate-alerts",
+      icon: BellRing,
+    },
   ] satisfies NavItem[],
 };
-
