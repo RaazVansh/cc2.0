@@ -9,18 +9,27 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import { useCurrencies } from '@/hooks/use-currencies';
 import { getHistoricalRates } from '@/lib/frankfurter';
 import type { HistoricalDataPoint, Currency } from '@/lib/types';
-import { format, subDays } from 'date-fns';
-import { Loader2, AlertTriangle, BarChart3 } from 'lucide-react';
+import { format, subDays, subMonths } from 'date-fns';
+import { Loader2, AlertTriangle, BarChart3, CalendarDays } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const DEFAULT_CHART_FROM_CURRENCY = 'USD';
 const DEFAULT_CHART_TO_CURRENCY = 'EUR';
-const HISTORY_DAYS = 7;
+
+type Timeframe = '7d' | '1m' | '3m';
+
+const TIMEFRAME_OPTIONS: { value: Timeframe, label: string, days: number }[] = [
+  { value: '7d', label: '7 Days', days: 7 },
+  { value: '1m', label: '1 Month', days: 30 },
+  { value: '3m', label: '3 Months', days: 90 },
+];
 
 export function HistoricalChart() {
   const { currencies, loading: loadingCurrencies, error: errorCurrencies, getCurrencyDetails } = useCurrencies();
   const [fromCurrency, setFromCurrency] = useState<string>(DEFAULT_CHART_FROM_CURRENCY);
   const [toCurrency, setToCurrency] = useState<string>(DEFAULT_CHART_TO_CURRENCY);
+  const [selectedTimeframe, setSelectedTimeframe] = useState<Timeframe>('7d');
   const [historicalData, setHistoricalData] = useState<HistoricalDataPoint[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +50,20 @@ export function HistoricalChart() {
 
     try {
       const endDate = new Date();
-      const startDate = subDays(endDate, HISTORY_DAYS -1); // Fetch for the last 7 days including today
+      let startDate: Date;
+      const timeframeOption = TIMEFRAME_OPTIONS.find(tf => tf.value === selectedTimeframe);
+
+      if (!timeframeOption) {
+        throw new Error("Invalid timeframe selected");
+      }
+
+      if (selectedTimeframe === '7d') {
+        startDate = subDays(endDate, timeframeOption.days -1);
+      } else if (selectedTimeframe === '1m') {
+        startDate = subMonths(endDate, 1);
+      } else { // 3m
+        startDate = subMonths(endDate, 3);
+      }
       
       const formattedStartDate = format(startDate, 'yyyy-MM-dd');
       const formattedEndDate = format(endDate, 'yyyy-MM-dd');
@@ -54,7 +76,7 @@ export function HistoricalChart() {
             date: format(new Date(date), 'MMM dd'), // Format date for display
             rate: ratesObj[toCurrency],
           }))
-          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()); // Ensure dates are sorted
+          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()); 
 
         if (processedData.length === 0) {
             throw new Error('No historical data found for the selected period or currency pair.');
@@ -74,11 +96,10 @@ export function HistoricalChart() {
     } finally {
       setIsLoading(false);
     }
-  }, [fromCurrency, toCurrency, toast]);
+  }, [fromCurrency, toCurrency, selectedTimeframe, toast]);
 
   useEffect(() => {
     if (currencies.length > 0) {
-      // Set default currencies if not already set
       if (!currencies.find(c => c.code === fromCurrency)) {
           setFromCurrency(DEFAULT_CHART_FROM_CURRENCY);
       }
@@ -88,16 +109,16 @@ export function HistoricalChart() {
       fetchHistoricalData();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currencies, fetchHistoricalData]);
+  }, [currencies, fetchHistoricalData]); // fetchHistoricalData will be called when from/to/timeframe changes too via its own trigger
 
 
   if (loadingCurrencies) {
     return (
       <Card className="shadow-lg">
         <CardHeader>
-          <CardTitle>Historical Rates (Last {HISTORY_DAYS} Days)</CardTitle>
+          <CardTitle>Historical Rates</CardTitle>
         </CardHeader>
-        <CardContent className="h-[350px] flex items-center justify-center">
+        <CardContent className="h-[400px] flex items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-accent" />
            <p className="ml-2">Loading currency data...</p>
         </CardContent>
@@ -109,9 +130,9 @@ export function HistoricalChart() {
      return (
       <Card className="shadow-lg border-destructive">
         <CardHeader>
-          <CardTitle className="text-destructive">Historical Rates (Last {HISTORY_DAYS} Days)</CardTitle>
+          <CardTitle className="text-destructive">Historical Rates</CardTitle>
         </CardHeader>
-        <CardContent className="h-[350px] flex items-center justify-center">
+        <CardContent className="h-[400px] flex items-center justify-center">
           <AlertTriangle className="h-8 w-8 text-destructive mr-2" />
           <p className="text-destructive-foreground">Error loading currencies for chart: {errorCurrencies.message}</p>
         </CardContent>
@@ -121,6 +142,7 @@ export function HistoricalChart() {
   
   const fromCurrencyDetails = getCurrencyDetails(fromCurrency);
   const toCurrencyDetails = getCurrencyDetails(toCurrency);
+  const currentDayCount = TIMEFRAME_OPTIONS.find(tf => tf.value === selectedTimeframe)?.label || `${selectedTimeframe}`;
 
   const chartConfig = {
     rate: {
@@ -133,7 +155,7 @@ export function HistoricalChart() {
   return (
     <Card className="w-full shadow-xl rounded-lg">
       <CardHeader className="items-center pb-0">
-        <CardTitle className="text-xl font-semibold text-primary">Historical Rates (Last {HISTORY_DAYS} Days)</CardTitle>
+        <CardTitle className="text-xl font-semibold text-primary">Historical Rates (Last {currentDayCount})</CardTitle>
         <CardDescription>
           {fromCurrencyDetails && toCurrencyDetails ? 
             `Exchange rate from ${fromCurrencyDetails.symbol || ''}${fromCurrencyDetails.code} to ${toCurrencyDetails.symbol || ''}${toCurrencyDetails.code}` 
@@ -141,43 +163,66 @@ export function HistoricalChart() {
         </CardDescription>
       </CardHeader>
       <CardContent className="p-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 items-center">
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">From Currency</label>
-            <Select value={fromCurrency} onValueChange={setFromCurrency}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="From" />
-              </SelectTrigger>
-              <SelectContent>
-                {currencies.map(c => (
-                  <SelectItem key={c.code} value={c.code}>
-                    {c.symbol && <span className="mr-2 opacity-70">{c.symbol}</span>}
-                    {c.code} - {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        <div className="flex flex-col md:flex-row md:items-end gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-grow">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">From Currency</label>
+              <Select value={fromCurrency} onValueChange={setFromCurrency}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="From" />
+                </SelectTrigger>
+                <SelectContent>
+                  {currencies.map(c => (
+                    <SelectItem key={c.code} value={c.code}>
+                      {c.symbol && <span className="mr-2 opacity-70">{c.symbol}</span>}
+                      {c.code} - {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">To Currency</label>
+              <Select value={toCurrency} onValueChange={setToCurrency}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="To" />
+                </SelectTrigger>
+                <SelectContent>
+                  {currencies.map(c => (
+                    <SelectItem key={c.code} value={c.code}>
+                      {c.symbol && <span className="mr-2 opacity-70">{c.symbol}</span>}
+                      {c.code} - {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">To Currency</label>
-            <Select value={toCurrency} onValueChange={setToCurrency}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="To" />
-              </SelectTrigger>
-              <SelectContent>
-                {currencies.map(c => (
-                  <SelectItem key={c.code} value={c.code}>
-                    {c.symbol && <span className="mr-2 opacity-70">{c.symbol}</span>}
-                    {c.code} - {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex flex-col sm:flex-row gap-2 items-center md:items-end">
+             <div className="space-y-1 w-full sm:w-auto">
+                <label className="text-xs font-medium text-muted-foreground flex items-center">
+                    <CalendarDays className="h-3 w-3 mr-1.5"/> Timeframe
+                </label>
+                <ToggleGroup 
+                    type="single" 
+                    defaultValue="7d" 
+                    value={selectedTimeframe}
+                    onValueChange={(value: Timeframe) => { if (value) setSelectedTimeframe(value)}}
+                    aria-label="Select timeframe"
+                    className="w-full sm:w-auto"
+                >
+                    {TIMEFRAME_OPTIONS.map(tf => (
+                        <ToggleGroupItem key={tf.value} value={tf.value} aria-label={tf.label} className="text-xs px-2.5 py-1.5 h-auto flex-1 sm:flex-initial">
+                            {tf.label}
+                        </ToggleGroupItem>
+                    ))}
+                </ToggleGroup>
+            </div>
+            <Button onClick={fetchHistoricalData} disabled={isLoading || !fromCurrency || !toCurrency || fromCurrency === toCurrency} className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-md w-full sm:w-auto">
+              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BarChart3 className="mr-2 h-4 w-4" />}
+              Load Chart
+            </Button>
           </div>
-          <Button onClick={fetchHistoricalData} disabled={isLoading || !fromCurrency || !toCurrency || fromCurrency === toCurrency} className="md:self-end bg-accent hover:bg-accent/90 text-accent-foreground rounded-md">
-            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BarChart3 className="mr-2 h-4 w-4" />}
-            Load Chart
-          </Button>
         </div>
 
         {error && (
