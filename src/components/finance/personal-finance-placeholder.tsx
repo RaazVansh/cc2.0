@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -73,8 +74,8 @@ interface SavingsGoal {
     savedCurrency: string;
 }
 
-// This should point to your backend's Google OAuth initiation endpoint
-const GOOGLE_AUTH_URL = '/auth/google'; 
+// This will point to your Next.js API route that initiates Google OAuth
+const GOOGLE_AUTH_URL = '/api/auth/google'; 
 
 export function PersonalFinancePlaceholder() {
   const { currencies, loading: loadingCurrencies, error: errorCurrencies, getCurrencyDetails } = useCurrencies();
@@ -143,7 +144,7 @@ export function PersonalFinancePlaceholder() {
 
 
   const handleGoogleLogin = () => {
-    // Redirect to your backend's Google OAuth initiation route
+    // Redirect to your Next.js API route that initiates Google OAuth
     window.location.href = GOOGLE_AUTH_URL;
   };
 
@@ -299,7 +300,7 @@ export function PersonalFinancePlaceholder() {
 
   const features = [
     {
-      title: "Budget Tracking & FX Rates",
+      title: "Budget Tracking &amp; FX Rates",
       description: "Set and track budgets for multiple currencies with real-time FX rates.",
       icon: <Wallet size={20} className="text-accent mr-2" />,
       details: "API: Frankfurter.app. Store budgets, fetch live FX rates, convert dynamically.",
@@ -530,7 +531,7 @@ export function PersonalFinancePlaceholder() {
               </p>
               {convertedSavedAmountDisplay !== null && activeGoal.savedCurrency !== activeGoal.targetCurrency && (
                  <p className="text-xs text-accent italic">
-                    Approx. {convertedSavedAmountDisplay.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})} {getCurrencyDetails(activeGoal.targetCurrency)?.symbol || ''}{activeGoal.targetCurrency}
+                    Approx. {convertedSavedAmountDisplay.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits: 2})} {getCurrencyDetails(activeGoal.targetCurrency)?.symbol || ''}{activeGoal.targetCurrency}
                  </p>
               )}
 
@@ -540,7 +541,7 @@ export function PersonalFinancePlaceholder() {
                 </div>
               ) : (
                 <>
-                  <Progress value={goalProgress} className="h-3 [&>div]:bg-accent mt-1" />
+                  <Progress value={goalProgress} className="h-3 [&gt;div]:bg-accent mt-1" />
                   <p className="text-xs text-right font-medium text-accent">{goalProgress.toFixed(1)}% Reached</p>
                 </>
               )}
@@ -551,7 +552,7 @@ export function PersonalFinancePlaceholder() {
       )
     },
     {
-      title: "🔒 Secure Data & Privacy",
+      title: "🔒 Secure Data &amp; Privacy",
       description: "Your financial data is protected with robust security measures.",
       icon: <ShieldCheck size={20} className="text-accent mr-2" />,
       details: "Tech: OAuth 2.0, JWT, HTTPS, Input Sanitization. Data privacy and security are paramount.",
@@ -574,10 +575,10 @@ export function PersonalFinancePlaceholder() {
             </Button>
           )}
           <p className="text-xs text-muted-foreground">
-            User authentication via Google OAuth 2.0. Secure data transmission handled by backend (JWT & HTTPS).
+            User authentication via Google OAuth 2.0. Secure data transmission (JWT &amp; HTTPS).
           </p>
-          <p className="text-xs text-muted-foreground/70 italic pt-1">
-             (Backend implementation for JWT and full OAuth 2.0 flow is required for a complete solution.)
+           <p className="text-xs text-muted-foreground/70 italic pt-1">
+            (Full backend implementation for JWT validation and OAuth 2.0 token exchange is required for a complete solution.)
           </p>
         </div>
       )
@@ -747,3 +748,4 @@ export function PersonalFinancePlaceholder() {
     </section>
   );
 }
+
