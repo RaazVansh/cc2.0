@@ -25,15 +25,15 @@ const AiVoiceAssistantOutputSchema = z.object({
     .describe(
       'The action to perform based on the voice command. Examples: convertCurrency, navigateToFavorites, etc. Must be one of the documented actions.'
     ),
-  parameters: z.object({
+  parameters: z.object({ // This object contains optional fields for known parameters
     amount: z.string().optional().describe("The amount for currency conversion (e.g., \"100\")."),
     fromCurrency: z.string().optional().describe("The source currency code for conversion (e.g., \"USD\")."),
     toCurrency: z.string().optional().describe("The target currency code for conversion (e.g., \"EUR\")."),
-    // Add other known, common parameters here as optional fields.
+    // If other actions require other specific parameter names (e.g., pageName for navigation),
+    // they should be added here as optional fields.
   })
-  .passthrough() // Allows any other key-value pairs not explicitly defined above.
-  .describe('The parameters for the action, as a key-value object. Should be an empty object {} if no parameters are needed for the action (e.g., navigateToFavorites).')
-  .default({}), // Ensures parameters is always an object, even if empty.
+  .describe('Parameters for the action. Include only relevant fields. Omit this "parameters" field entirely or send an empty object {} if no parameters are needed.')
+  .optional(), // Makes the entire parameters object optional.
   spokenResponse: z
     .string()
     .describe('A spoken response to confirm the action and provide feedback to the user.'),
@@ -60,7 +60,7 @@ const prompt = ai.definePrompt({
     Spoken Response: Converting 100 USD to EUR.
   * Voice Command: Go to favorites
     Action: navigateToFavorites
-    Parameters: {}
+    Parameters: {} # Or parameters field can be omitted by the LLM as it's optional
     Spoken Response: Navigating to your favorite currencies.
   * Voice Command: What is the rate of USD to INR?
     Action: convertCurrency
@@ -72,29 +72,29 @@ const prompt = ai.definePrompt({
     Spoken Response: Navigating to the historical chart for AUD to CAD.
   * Voice Command: Navigate to rate prediction
     Action: navigateToRatePrediction
-    Parameters: {}
+    # Parameters field can be omitted or be {}
     Spoken Response: Navigating to AI rate prediction.
   * Voice Command: Open currency calculator
     Action: navigateToCalculator
-    Parameters: {}
+    # Parameters field can be omitted or be {}
     Spoken Response: Opening the shopping cost calculator.
   * Voice Command: Take me to personal finance
     Action: navigateToPersonalFinance
-    Parameters: {}
+    # Parameters field can be omitted or be {}
     Spoken Response: Navigating to the personal finance hub.
   * Voice Command: Set a rate alert
     Action: navigateToRateAlerts
-    Parameters: {}
+    # Parameters field can be omitted or be {}
     Spoken Response: Navigating to rate alerts.
   * Voice Command: Geo suggestions please
     Action: navigateToGeoSuggestions
-    Parameters: {}
+    # Parameters field can be omitted or be {}
     Spoken Response: Getting geo-aware currency suggestions.
 
 
   If the user asks for a "rate" or "exchange rate" without specifying an amount, assume the amount is 1.
   The "action" field must be one of the following: convertCurrency, navigateToHome, navigateToFavorites, navigateToHistoricalChart, navigateToRatePrediction, navigateToCalculator, navigateToPersonalFinance, navigateToRateAlerts, navigateToGeoSuggestions.
-  If no parameters are needed for an action, the "parameters" field in the output should be an empty object: {}.
+  If no parameters are needed for an action, the "parameters" field in the output can be an empty object {} or omitted entirely.
 
   Voice Command: {{{voiceCommand}}}
 `,
@@ -106,8 +106,6 @@ const aiVoiceAssistantFlow = ai.defineFlow(
     inputSchema: AiVoiceAssistantInputSchema,
     outputSchema: AiVoiceAssistantOutputSchema,
      config: {
-      // Loosen safety settings slightly if benign commands are being blocked.
-      // Be cautious with this in production.
       safetySettings: [
         {
           category: 'HARM_CATEGORY_HARASSMENT',
@@ -137,14 +135,16 @@ const aiVoiceAssistantFlow = ai.defineFlow(
         console.error("AI Voice Assistant Flow: LLM returned no output or output did not match schema.");
         return {
             action: "error",
-            parameters: {}, // Ensure parameters is an empty object
+            parameters: {}, // Ensure frontend gets an object
             spokenResponse: "I'm sorry, I had trouble understanding that. Could you please try rephrasing?"
         };
     }
-    // Ensure parameters is always an object, even if the LLM doesn't return it or returns null/undefined
+    // Ensure parameters is always an object for the frontend, 
+    // even if LLM omits it (because it's optional in schema) or returns it as null.
     return {
         ...output,
         parameters: output.parameters || {},
     };
   }
 );
+
