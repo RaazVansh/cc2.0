@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck, Coins, Edit3, XCircle, TrendingUp, Loader2, LogIn, LogOut } from "lucide-react";
+import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck, Coins, Edit3, XCircle, TrendingUp, Loader2, LogIn, LogOut, ExternalLink } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState, useCallback } from "react";
 import { useCurrencies } from "@/hooks/use-currencies";
@@ -300,7 +300,7 @@ export function PersonalFinancePlaceholder() {
 
   const features = [
     {
-      title: "Budget Tracking &amp; FX Rates",
+      title: "Budget Tracking & FX Rates",
       description: "Set and track budgets for multiple currencies with real-time FX rates.",
       icon: <Wallet size={20} className="text-accent mr-2" />,
       details: "API: Frankfurter.app. Store budgets, fetch live FX rates, convert dynamically.",
@@ -552,10 +552,10 @@ export function PersonalFinancePlaceholder() {
       )
     },
     {
-      title: "🔒 Secure Data &amp; Privacy",
+      title: "🔒 Secure Data & Privacy",
       description: "Your financial data is protected with robust security measures.",
       icon: <ShieldCheck size={20} className="text-accent mr-2" />,
-      details: "Tech: OAuth 2.0, JWT, HTTPS, Input Sanitization. Data privacy and security are paramount.",
+      details: "Tech: Real Google OAuth 2.0 via Next.js API routes, JWT, HTTPS. Data privacy and security are paramount.",
       implemented: true,
       content: (
         <div className="space-y-3 pt-2 border-t mt-2">
@@ -565,6 +565,11 @@ export function PersonalFinancePlaceholder() {
               <p className="text-sm font-medium text-green-700 dark:text-green-300">
                 Logged in as: {userName}
               </p>
+              <Button asChild variant="link" size="sm" className="text-xs text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 p-0 h-auto">
+                <a href="https://myaccount.google.com/?utm_source=sign_in_no_continue&pli=1" target="_blank" rel="noopener noreferrer" className="inline-flex items-center">
+                  Manage Google Account <ExternalLink size={12} className="ml-1"/>
+                </a>
+              </Button>
               <Button onClick={handleLogout} variant="outline" size="sm" className="w-full text-xs">
                 <LogOut size={14} className="mr-1.5"/> Logout
               </Button>
@@ -578,7 +583,7 @@ export function PersonalFinancePlaceholder() {
             User authentication via Google OAuth 2.0. Secure data transmission (JWT &amp; HTTPS).
           </p>
            <p className="text-xs text-muted-foreground/70 italic pt-1">
-            (Full backend implementation for JWT validation and OAuth 2.0 token exchange is required for a complete solution.)
+            (This feature uses real Google Login. Backend API routes handle OAuth flow and JWT creation.)
           </p>
         </div>
       )
