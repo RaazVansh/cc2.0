@@ -1,3 +1,4 @@
+
 import { RateAlerts } from '@/components/alerts/rate-alerts-placeholder'; // File name remains, component name changes
 
 export const metadata = {
@@ -11,4 +12,3 @@ export default function RateAlertsPage() {
     </div>
   );
 }
-```
