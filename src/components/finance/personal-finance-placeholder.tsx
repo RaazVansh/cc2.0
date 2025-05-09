@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -7,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck, Coins, Edit3, XCircle, TrendingUp, Loader2, University, Landmark, LogIn, LogOut } from "lucide-react";
+import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck, Coins, Edit3, XCircle, TrendingUp, Loader2, LogIn, LogOut } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState, useCallback } from "react";
 import { useCurrencies } from "@/hooks/use-currencies";
@@ -102,58 +101,62 @@ export function PersonalFinancePlaceholder() {
   const [savingsFxLoading, setSavingsFxLoading] = useState(false);
   const [isEditingGoal, setIsEditingGoal] = useState(true);
 
-  // Simulated Google Login State
+  // Real Google Login State
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [simulatedIsLoggedIn, setSimulatedIsLoggedIn] = useState(false);
-  const [simulatedUserName, setSimulatedUserName] = useState<string | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userName, setUserName] = useState<string | null>(null);
 
-
-  const SIM_REDIRECT_URI_BASE = "/personal-finance";
-
-
-  const handleSimulateGoogleLogin = () => {
-    let redirectUri = SIM_REDIRECT_URI_BASE;
-    if (typeof window !== 'undefined') {
-        redirectUri = `${window.location.origin}${SIM_REDIRECT_URI_BASE}`;
-    }
-
-    const params = new URLSearchParams({
-      client_id: "SIMULATED_GOOGLE_CLIENT_ID", // Dummy
-      redirect_uri: redirectUri,
-      response_type: "code", // a real flow would return a code
-      scope: "profile email",
-      state: "simulated_state_token",
-      // --- Simulation specific params ---
-      simulated_auth_callback: "true",
-      simulated_user_name: "Demo User",
-      simulated_user_email: "demo.user@example.com",
-    });
-    // In a real scenario, this would be a Google auth URL.
-    // For simulation, we'll just redirect back to our page with parameters as if Google did.
-    router.push(`${SIM_REDIRECT_URI_BASE}?${params.toString()}`);
-  };
-
-  const handleSimulateLogout = () => {
-    setSimulatedIsLoggedIn(false);
-    setSimulatedUserName(null);
-    router.push(SIM_REDIRECT_URI_BASE, { scroll: false }); // Clear query params
-    toast({ title: "Logged Out (Simulated)", description: "You have been logged out." });
-  };
+  // Assumed backend OAuth initiation endpoint
+  const GOOGLE_AUTH_URL = '/auth/google'; // Replace with your actual backend auth endpoint if different
 
   useEffect(() => {
-    const isAuthCallback = searchParams.get('simulated_auth_callback');
-    const userName = searchParams.get('simulated_user_name');
-
-    if (isAuthCallback === 'true' && userName) {
-      setSimulatedIsLoggedIn(true);
-      setSimulatedUserName(userName);
-      toast({ title: "Logged In (Simulated)", description: `Welcome, ${userName}!` });
-      // To prevent re-triggering on refresh if params stay, ideally clear them or use localStorage for persistence
-      // For this simulation, keeping params shows the effect for the current "session".
-      // A robust solution would use router.replace to clean URL after processing or localStorage.
+    // Check for token in localStorage on initial load
+    const storedToken = localStorage.getItem('jwtToken');
+    const storedUserName = localStorage.getItem('userName');
+    if (storedToken && storedUserName) {
+      setIsLoggedIn(true);
+      setUserName(storedUserName);
     }
-  }, [searchParams, toast, router]);
+
+    // Check for token in URL (after redirect from backend)
+    const tokenFromUrl = searchParams.get('token');
+    const userNameFromUrl = searchParams.get('userName'); // Assuming backend might also send userName
+
+    if (tokenFromUrl) {
+      localStorage.setItem('jwtToken', tokenFromUrl);
+      setIsLoggedIn(true);
+      if (userNameFromUrl) {
+        localStorage.setItem('userName', userNameFromUrl);
+        setUserName(userNameFromUrl);
+      } else {
+        // If userName is not in URL, you might need another way to fetch it or decode from JWT
+        // For now, we'll just set a generic name if not provided
+        const decodedUserName = "User"; // Placeholder: In a real app, decode from JWT or fetch user profile
+        localStorage.setItem('userName', decodedUserName);
+        setUserName(decodedUserName);
+      }
+      toast({ title: "Logged In Successfully!", description: `Welcome, ${userNameFromUrl || "User"}!` });
+      router.replace('/personal-finance', { scroll: false }); // Clean URL
+    }
+  }, [searchParams, router, toast]);
+
+
+  const handleGoogleLogin = () => {
+    // Redirect to your backend's Google OAuth initiation route
+    // The backend will handle the Google OAuth flow and redirect back
+    // to this page (or a dedicated callback URL) with a JWT token.
+    window.location.href = GOOGLE_AUTH_URL;
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('jwtToken');
+    localStorage.removeItem('userName');
+    setIsLoggedIn(false);
+    setUserName(null);
+    router.replace('/personal-finance', { scroll: false }); // Clear any query params
+    toast({ title: "Logged Out", description: "You have been logged out." });
+  };
 
 
   const handleSetGoal = async () => {
@@ -557,26 +560,26 @@ export function PersonalFinancePlaceholder() {
       implemented: true,
       content: (
         <div className="space-y-3 pt-2 border-t mt-2">
-          {simulatedIsLoggedIn && simulatedUserName ? (
+          {isLoggedIn && userName ? (
             <div className="text-center space-y-2 p-3 bg-green-100/50 dark:bg-green-900/30 rounded-md border border-green-500/30">
               <CheckCircle size={20} className="mx-auto text-green-600 dark:text-green-400" />
               <p className="text-sm font-medium text-green-700 dark:text-green-300">
-                Logged in as: {simulatedUserName}
+                Logged in as: {userName}
               </p>
-              <Button onClick={handleSimulateLogout} variant="outline" size="sm" className="w-full text-xs">
-                <LogOut size={14} className="mr-1.5"/> Simulate Logout
+              <Button onClick={handleLogout} variant="outline" size="sm" className="w-full text-xs">
+                <LogOut size={14} className="mr-1.5"/> Logout
               </Button>
             </div>
           ) : (
-            <Button onClick={handleSimulateGoogleLogin} variant="outline" size="sm" className="w-full text-xs bg-blue-500 hover:bg-blue-600 text-white dark:bg-blue-600 dark:hover:bg-blue-700">
-              <LogIn size={14} className="mr-1.5"/> Simulate Google Login
+            <Button onClick={handleGoogleLogin} variant="outline" size="sm" className="w-full text-xs bg-blue-500 hover:bg-blue-600 text-white dark:bg-blue-600 dark:hover:bg-blue-700">
+              <LogIn size={14} className="mr-1.5"/> Login with Google
             </Button>
           )}
           <p className="text-xs text-muted-foreground">
-            User authentication and secure data transmission are handled by the backend (demonstrative examples).
+            User authentication via Google OAuth 2.0. Secure data transmission handled by backend (JWT & HTTPS).
           </p>
           <p className="text-xs text-muted-foreground/70 italic pt-1">
-            (This is a frontend simulation of an OAuth 2.0 login flow. No real Google authentication occurs.)
+            (Frontend initiates Google OAuth. Backend implementation for JWT and full OAuth 2.0 flow is required.)
           </p>
         </div>
       )
@@ -734,7 +737,7 @@ export function PersonalFinancePlaceholder() {
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Smart Alerts UI & Logic (In-App & Email Config) Added</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Transaction Categorization (Illustrative UI)</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Savings Goals (UI Implemented with Local State)</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Security & Data Privacy Measures (Illustrative UI with Simulated Login)</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Security & Data Privacy Measures (Real Google Login Initiated)</li>
             <li className="flex items-center text-muted-foreground/50"><Lock size={16} className="mr-2"/> Beta Launch</li>
             </ul>
             <Progress value={100} className="mt-3 h-2 [&>div]:bg-accent" />
@@ -746,7 +749,3 @@ export function PersonalFinancePlaceholder() {
     </section>
   );
 }
-
-
-    
-    
