@@ -2,9 +2,9 @@
 'use client';
 
 import type { FC } from 'react';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ChartConfig, ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
+import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 
 interface Expense {
   category: string;
@@ -96,3 +96,4 @@ const ExpenseAnalytics: FC<ExpenseAnalyticsProps> = ({ expenses, baseCurrency })
 }
 
 export default ExpenseAnalytics;
+
