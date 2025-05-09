@@ -1,4 +1,3 @@
-
 // @ts-nocheck
 'use client';
 
@@ -7,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox"; // Added Checkbox import
 import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
@@ -15,47 +15,6 @@ import { getLatestRates } from "@/lib/frankfurter";
 import { CurrencySelector } from "@/components/currency/currency-selector";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import ExpenseAnalytics from "./expense-analytics"; 
-
-const features = [
-  {
-    title: "Budget Tracking & FX Rates",
-    description: "Set and track budgets for multiple currencies with real-time FX rates.",
-    icon: <Wallet size={20} className="text-accent mr-2" />,
-    details: "API: Frankfurter.app. Store budgets, fetch live FX rates, convert dynamically.",
-    implemented: true,
-  },
-  {
-    title: "Expense Analytics",
-    description: "Visualize where your money goes — in any currency.",
-    icon: <PieChart size={20} className="text-accent mr-2" />,
-    details: "Tech: Recharts. Store categorized expenses by currency, display charts.",
-    implemented: true,
-  },
-  {
-    title: "Smart Alerts",
-    description: "Get notified about unusual spending or currency spikes.",
-    icon: <Bell size={20} className="text-accent mr-2" />,
-    details: "Logic: User-defined thresholds, scheduled jobs. Notifications: Email/In-app.",
-  },
-  {
-    title: "Transaction Categorization",
-    description: "Automatically categorize transactions, aware of currency differences.",
-    icon: <ReceiptText size={20} className="text-accent mr-2" />,
-    details: "Tech: Regex/keyword detection or ML services. Store user-specific rules.",
-  },
-  {
-    title: "Savings Goals",
-    description: "Set and track monthly savings goals with FX adjustments.",
-    icon: <Target size={20} className="text-accent mr-2" />,
-    details: "Database: User-defined goals, adjust with FX rates, show progress.",
-  },
-  {
-    title: "Security",
-    description: "Robust security measures to protect your financial data.",
-    icon: <Lock size={20} className="text-accent mr-2" />,
-    details: "Tech: OAuth 2.0, JWT, HTTPS, input sanitization. Ensuring data privacy and security.",
-  }
-];
 
 // Sample expense data for the chart
 const sampleExpenses = [
@@ -74,6 +33,118 @@ export function PersonalFinancePlaceholder() {
   const [budget, setBudget] = useState<number>(1000);
   const [convertedBudgets, setConvertedBudgets] = useState<{[key: string]: string}>({});
   const [fetchingRates, setFetchingRates] = useState(false);
+
+  const features = [
+    {
+      title: "Budget Tracking & FX Rates",
+      description: "Set and track budgets for multiple currencies with real-time FX rates.",
+      icon: <Wallet size={20} className="text-accent mr-2" />,
+      details: "API: Frankfurter.app. Store budgets, fetch live FX rates, convert dynamically.",
+      implemented: true,
+      content: (
+        <div className="space-y-2 pt-2 border-t mt-2">
+            <Label htmlFor="baseCurrencyBudget" className="text-xs text-muted-foreground">Base Currency for Budget</Label>
+            <CurrencySelector
+                currencies={currencies}
+                value={baseCurrency}
+                onChange={setBaseCurrency}
+                disabled={loadingCurrencies || fetchingRates}
+              />
+            <Label htmlFor="budgetValue" className="text-xs text-muted-foreground">Set Your Budget ({getCurrencyDetails(baseCurrency)?.symbol || baseCurrency})</Label>
+            <Input
+                id="budgetValue"
+                type="number"
+                value={budget}
+                onChange={(e) => setBudget(parseFloat(e.target.value) || 0)}
+                className="text-sm"
+                disabled={fetchingRates}
+            />
+            {fetchingRates && <p className="text-xs text-accent">Fetching rates...</p>}
+            {!fetchingRates && Object.keys(convertedBudgets).length > 0 && (
+              <>
+                <p className="text-xs text-muted-foreground mt-1">Converted Budgets:</p>
+                <ScrollArea className="h-24 text-xs text-foreground border rounded-md p-2 bg-background/30">
+                {Object.entries(convertedBudgets).map(([currency, amount]) => {
+                    const details = getCurrencyDetails(currency);
+                    return (
+                        <div key={currency} className="flex justify-between items-center py-0.5">
+                            <span>{details?.symbol || ''}{currency}:</span>
+                            <span>{amount}</span>
+                        </div>
+                    )
+                })}
+                </ScrollArea>
+              </>
+            )}
+            {!fetchingRates && Object.keys(convertedBudgets).length === 0 && baseCurrency && !loadingCurrencies && (
+                <p className="text-xs text-muted-foreground/70 italic mt-1">No other currencies available for conversion or rates could not be fetched.</p>
+            )}
+        </div>
+      )
+    },
+    {
+      title: "Expense Analytics",
+      description: "Visualize where your money goes — in any currency.",
+      icon: <PieChart size={20} className="text-accent mr-2" />,
+      details: "Tech: Recharts. Store categorized expenses by currency, display charts.",
+      implemented: true,
+      isChart: true, // Special flag for handling chart component
+    },
+    {
+      title: "Smart Alerts",
+      description: "Get notified about unusual spending or currency spikes.",
+      icon: <Bell size={20} className="text-accent mr-2" />,
+      details: "Logic: User-defined thresholds, scheduled jobs. Notifications: Email/In-app.",
+      implemented: true, // Marked as implemented
+      content: ( // Added placeholder UI for Smart Alerts
+        <div className="space-y-3 pt-2 border-t mt-2">
+          <div>
+            <Label htmlFor="spendingThresholdAlert" className="text-xs text-muted-foreground">
+              Spending Alert Threshold ({getCurrencyDetails(baseCurrency)?.symbol || baseCurrency})
+            </Label>
+            <Input id="spendingThresholdAlert" type="number" placeholder="e.g., 100" className="text-sm mt-1" />
+          </div>
+          <div>
+            <Label htmlFor="currencySpikeAlert" className="text-xs text-muted-foreground">
+              Currency Spike Alert (%)
+            </Label>
+            <Input id="currencySpikeAlert" type="number" placeholder="e.g., 5" className="text-sm mt-1" />
+          </div>
+          <div className="pt-1">
+            <h4 className="text-xs font-medium text-muted-foreground mb-1">Notification Methods:</h4>
+            <div className="flex items-center space-x-2">
+              <Checkbox id="emailNotificationsAlert" defaultChecked />
+              <Label htmlFor="emailNotificationsAlert" className="text-xs font-normal text-foreground cursor-pointer">Email</Label>
+            </div>
+            <div className="flex items-center space-x-2 mt-1">
+              <Checkbox id="inAppNotificationsAlert" defaultChecked />
+              <Label htmlFor="inAppNotificationsAlert" className="text-xs font-normal text-foreground cursor-pointer">In-App</Label>
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground/70 italic pt-1">(Alert settings are illustrative and not functional.)</p>
+        </div>
+      )
+    },
+    {
+      title: "Transaction Categorization",
+      description: "Automatically categorize transactions, aware of currency differences.",
+      icon: <ReceiptText size={20} className="text-accent mr-2" />,
+      details: "Tech: Regex/keyword detection or ML services. Store user-specific rules.",
+    },
+    {
+      title: "Savings Goals",
+      description: "Set and track monthly savings goals with FX adjustments.",
+      icon: <Target size={20} className="text-accent mr-2" />,
+      details: "Database: User-defined goals, adjust with FX rates, show progress.",
+    },
+    {
+      title: "Security",
+      description: "Robust security measures to protect your financial data.",
+      icon: <Lock size={20} className="text-accent mr-2" />,
+      details: "Tech: OAuth 2.0, JWT, HTTPS, input sanitization. Ensuring data privacy and security.",
+    }
+  ];
+
 
   useEffect(() => {
     async function fetchFxRates() {
@@ -121,8 +192,8 @@ export function PersonalFinancePlaceholder() {
                 data-ai-hint="finance planning"
                 src="https://picsum.photos/seed/personalFinanceMain/1200/400"
                 alt="Personal Finance Integration Illustration"
-                layout="fill"
-                objectFit="cover"
+                fill // Changed from layout="fill"
+                objectFit="cover" // Kept objectFit
                 className="brightness-75"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex flex-col items-center justify-end p-6">
@@ -138,7 +209,7 @@ export function PersonalFinancePlaceholder() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         {features.map((feature) => (
           <Card key={feature.title} className={`shadow-md hover:shadow-lg transition-shadow duration-200 flex flex-col ${feature.implemented ? 'border-accent' : 'border-border'}`}>
-            {feature.title !== "Expense Analytics" && (
+            {!feature.isChart && ( // Don't render default CardHeader if it's a chart
               <CardHeader>
                 <CardTitle className="text-xl text-primary flex items-center">
                   {feature.icon} {feature.title}
@@ -146,51 +217,14 @@ export function PersonalFinancePlaceholder() {
                 </CardTitle>
               </CardHeader>
             )}
-            {feature.title === "Expense Analytics" ? (
+            {feature.isChart ? (
                  <ExpenseAnalytics expenses={sampleExpenses} baseCurrency={baseCurrency} />
             ) : (
               <CardContent className="flex-grow space-y-3">
                 <p className="text-sm text-muted-foreground">{feature.description}</p>
-                {feature.title === "Budget Tracking & FX Rates" && (
-                  <div className="space-y-2 pt-2 border-t mt-2">
-                      <Label htmlFor="baseCurrencyBudget" className="text-xs text-muted-foreground">Base Currency for Budget</Label>
-                      <CurrencySelector
-                          currencies={currencies}
-                          value={baseCurrency}
-                          onChange={setBaseCurrency}
-                          disabled={loadingCurrencies || fetchingRates}
-                        />
-                      <Label htmlFor="budgetValue" className="text-xs text-muted-foreground">Set Your Budget ({getCurrencyDetails(baseCurrency)?.symbol || baseCurrency})</Label>
-                      <Input
-                          id="budgetValue"
-                          type="number"
-                          value={budget}
-                          onChange={(e) => setBudget(parseFloat(e.target.value) || 0)}
-                          className="text-sm"
-                          disabled={fetchingRates}
-                      />
-                      {fetchingRates && <p className="text-xs text-accent">Fetching rates...</p>}
-                      {!fetchingRates && Object.keys(convertedBudgets).length > 0 && (
-                        <>
-                          <p className="text-xs text-muted-foreground mt-1">Converted Budgets:</p>
-                          <ScrollArea className="h-24 text-xs text-foreground border rounded-md p-2 bg-background/30">
-                          {Object.entries(convertedBudgets).map(([currency, amount]) => {
-                              const details = getCurrencyDetails(currency);
-                              return (
-                                  <div key={currency} className="flex justify-between items-center py-0.5">
-                                      <span>{details?.symbol || ''}{currency}:</span>
-                                      <span>{amount}</span>
-                                  </div>
-                              )
-                          })}
-                          </ScrollArea>
-                        </>
-                      )}
-                      {!fetchingRates && Object.keys(convertedBudgets).length === 0 && baseCurrency && !loadingCurrencies && (
-                          <p className="text-xs text-muted-foreground/70 italic mt-1">No other currencies available for conversion or rates could not be fetched.</p>
-                      )}
-                  </div>
-                )}
+                
+                {feature.implemented && feature.content && feature.content}
+                
                 <p className="text-xs text-muted-foreground/70 italic pt-1 border-t border-dashed mt-2">{feature.details}</p>
               </CardContent>
             )}
@@ -235,11 +269,12 @@ export function PersonalFinancePlaceholder() {
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Feature Planning & Design</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Core API Integration Strategy (Frankfurter)</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Expense Analytics Chart Implemented</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500" /> Smart Alerts UI Placeholder Added</li>
             <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Security & Authentication Setup</li>
             <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Initial Backend Development (Placeholder)</li>
             <li className="flex items-center text-muted-foreground/50"><Lock size={16} className="mr-2"/> Beta Launch</li>
             </ul>
-            <Progress value={50} className="mt-3 h-2 [&>div]:bg-accent" />
+            <Progress value={60} className="mt-3 h-2 [&>div]:bg-accent" /> 
              <p className="text-xs text-muted-foreground text-center pt-2">
                 (Progress is illustrative.)
             </p>
@@ -248,4 +283,3 @@ export function PersonalFinancePlaceholder() {
     </section>
   );
 }
-
