@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Mic, MicOff, Loader2, AlertTriangle, Bot } from 'lucide-react';
 import { useSpeechRecognition } from '@/hooks/use-speech-recognition';
@@ -45,19 +45,34 @@ export function VoiceAssistantTool() {
       if (speechError.includes('denied') || speechError.includes('not supported')) {
         // Don't auto-close dialog for these errors
       } else {
-        setIsListening(false); // Ensure listening state is false on other errors
+        // setIsListening(false); // useSpeechRecognition hook manages its own isListening state
         setIsProcessing(false); 
       }
     }
   }, [speechError, toast]);
 
-  useEffect(() => {
-    if (transcript && !isListening && !isProcessing) { // Process when listening stops and transcript is available
-      handleProcessCommand(transcript);
+  const handleAIAction = useCallback((response: AiVoiceAssistantOutput) => {
+    switch (response.action) {
+      case 'convertCurrency':
+        const { amount, fromCurrency, toCurrency } = response.parameters;
+        if (amount && fromCurrency && toCurrency) {
+          router.push(`/?amount=${amount}&from=${fromCurrency}&to=${toCurrency}`);
+          // Fields on the target page should ideally pick up these query params
+        } else {
+          toast({ title: "Missing Parameters", description: "Could not perform conversion due to missing parameters.", variant: "destructive"});
+        }
+        break;
+      case 'navigateToFavorites':
+        router.push('/favorites');
+        break;
+      // Add more cases for other app navigation/actions
+      default:
+        // If no specific client action, the spoken response is the primary feedback.
+        break;
     }
-  }, [transcript, isListening, isProcessing]);
-
-  const handleProcessCommand = async (command: string) => {
+  }, [router, toast]);
+  
+  const handleProcessCommand = useCallback(async (command: string) => {
     if (!command.trim()) return;
 
     setIsProcessing(true);
@@ -88,28 +103,15 @@ export function VoiceAssistantTool() {
       // Consider closing dialog after a delay or based on action
       // setTimeout(() => setShowDialog(false), 3000); // Example: close after 3s
     }
-  };
-  
-  const handleAIAction = (response: AiVoiceAssistantOutput) => {
-    switch (response.action) {
-      case 'convertCurrency':
-        const { amount, fromCurrency, toCurrency } = response.parameters;
-        if (amount && fromCurrency && toCurrency) {
-          router.push(`/?amount=${amount}&from=${fromCurrency}&to=${toCurrency}`);
-          // Fields on the target page should ideally pick up these query params
-        } else {
-          toast({ title: "Missing Parameters", description: "Could not perform conversion due to missing parameters.", variant: "destructive"});
-        }
-        break;
-      case 'navigateToFavorites':
-        router.push('/favorites');
-        break;
-      // Add more cases for other app navigation/actions
-      default:
-        // If no specific client action, the spoken response is the primary feedback.
-        break;
+  }, [toast, handleAIAction]); // setIsProcessing and setAiResponse are stable
+
+  useEffect(() => {
+    if (transcript && !isListening && !isProcessing) { // Process when listening stops and transcript is available
+      handleProcessCommand(transcript);
     }
-  };
+  // Adding handleProcessCommand to dependency array as it's now wrapped in useCallback
+  }, [transcript, isListening, isProcessing, handleProcessCommand]);
+
 
   const toggleListen = () => {
     if (!isSupported) {
