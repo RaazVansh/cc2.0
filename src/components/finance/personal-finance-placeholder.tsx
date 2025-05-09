@@ -4,7 +4,7 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Wallet, Construction, CheckCircle, Hourglass, UserCheck } from 'lucide-react';
+import { Wallet, Construction, CheckCircle, Hourglass, UserCheck, Award } from 'lucide-react';
 import Image from 'next/image';
 
 const futureFeatures = [
@@ -79,7 +79,7 @@ export function PersonalFinancePlaceholder() {
               <li key={index} className="flex items-center">
                 {item.status === "completed" && <CheckCircle className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />}
                 {item.status === "in-progress" && <Hourglass className="h-4 w-4 text-yellow-500 mr-2 flex-shrink-0 animate-spin" />}
-                {item.status === "pending" && <Hourglass className="h-4 w-4 text-muted-foreground/50 mr-2 flex-shrink-0" />}
+                {item.status === "pending" && <Award className="h-4 w-4 text-muted-foreground/50 mr-2 flex-shrink-0" />} 
                 <span className={item.status === "completed" ? "line-through" : ""}>{item.text}</span>
               </li>
             ))}
