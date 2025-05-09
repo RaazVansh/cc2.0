@@ -23,11 +23,17 @@ const AiVoiceAssistantOutputSchema = z.object({
   action: z
     .string()
     .describe(
-      'The action to perform based on the voice command. Examples: convertCurrency, navigateToFavorites, etc.'
+      'The action to perform based on the voice command. Examples: convertCurrency, navigateToFavorites, etc. Must be one of the documented actions.'
     ),
-  parameters: z
-    .record(z.string())
-    .describe('The parameters for the action, as a key-value object.'),
+  parameters: z.object({
+    amount: z.string().optional().describe("The amount for currency conversion (e.g., \"100\")."),
+    fromCurrency: z.string().optional().describe("The source currency code for conversion (e.g., \"USD\")."),
+    toCurrency: z.string().optional().describe("The target currency code for conversion (e.g., \"EUR\")."),
+    // Add other known, common parameters here as optional fields.
+  })
+  .passthrough() // Allows any other key-value pairs not explicitly defined above.
+  .describe('The parameters for the action, as a key-value object. Should be an empty object {} if no parameters are needed for the action (e.g., navigateToFavorites).')
+  .default({}), // Ensures parameters is always an object, even if empty.
   spokenResponse: z
     .string()
     .describe('A spoken response to confirm the action and provide feedback to the user.'),
@@ -88,6 +94,7 @@ const prompt = ai.definePrompt({
 
   If the user asks for a "rate" or "exchange rate" without specifying an amount, assume the amount is 1.
   The "action" field must be one of the following: convertCurrency, navigateToHome, navigateToFavorites, navigateToHistoricalChart, navigateToRatePrediction, navigateToCalculator, navigateToPersonalFinance, navigateToRateAlerts, navigateToGeoSuggestions.
+  If no parameters are needed for an action, the "parameters" field in the output should be an empty object: {}.
 
   Voice Command: {{{voiceCommand}}}
 `,
@@ -130,10 +137,14 @@ const aiVoiceAssistantFlow = ai.defineFlow(
         console.error("AI Voice Assistant Flow: LLM returned no output or output did not match schema.");
         return {
             action: "error",
-            parameters: {},
+            parameters: {}, // Ensure parameters is an empty object
             spokenResponse: "I'm sorry, I had trouble understanding that. Could you please try rephrasing?"
         };
     }
-    return output;
+    // Ensure parameters is always an object, even if the LLM doesn't return it or returns null/undefined
+    return {
+        ...output,
+        parameters: output.parameters || {},
+    };
   }
 );
