@@ -11,8 +11,8 @@ export type NavItem = {
 };
 
 export const siteConfig = {
-  name: "SwiftConvert",
-  description: "Modern currency conversion and financial tools.",
+  name: "Currency Companion",
+  description: "Your Smart Assistant for Real-Time Currency Conversion & Insights",
   mainNav: [
     {
       title: "Convert",

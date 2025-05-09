@@ -1,4 +1,4 @@
-# Firebase Studio
+# Currency Companion
 
 This is a NextJS starter in Firebase Studio.
 

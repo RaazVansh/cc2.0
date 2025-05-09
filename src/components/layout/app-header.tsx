@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { SwiftConvertLogo } from '@/components/icons/logo';
+// import { CurrencyCompanionLogo } from '@/components/icons/logo'; // Corrected logo name if used here
 import { Button } from '@/components/ui/button';
 import { PanelLeftOpen, Mic } from 'lucide-react';
 import { useSidebar } from '@/components/ui/sidebar';

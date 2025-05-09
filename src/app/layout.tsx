@@ -19,10 +19,10 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: 'SwiftConvert',
-    template: '%s | SwiftConvert',
+    default: 'Currency Companion',
+    template: '%s | Currency Companion',
   },
-  description: 'Modern currency conversion and financial tools, powered by AI.',
+  description: 'Your Smart Assistant for Real-Time Currency Conversion & Insights',
 };
 
 export default function RootLayout({
