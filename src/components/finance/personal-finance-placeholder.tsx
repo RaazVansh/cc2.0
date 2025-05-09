@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet } from "lucide-react";
+import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useCurrencies } from "@/hooks/use-currencies";
@@ -249,7 +249,7 @@ export function PersonalFinancePlaceholder() {
       description: "Automatically categorize transactions, aware of currency differences.",
       icon: <ReceiptText size={20} className="text-accent mr-2" />,
       details: "Tech: Regex/keyword detection or ML services. Store user-specific rules.",
-      implemented: true, // Marking as true to show the content for illustration
+      implemented: true, 
       content: (
         <div className="space-y-3 pt-2 border-t mt-2">
           <Button onClick={handleIllustrativeCategorize} disabled={categorizingLoading} size="sm" className="w-full sm:w-auto text-xs">
@@ -296,8 +296,23 @@ export function PersonalFinancePlaceholder() {
       title: "Security",
       description: "Robust security measures to protect your financial data.",
       icon: <Lock size={20} className="text-accent mr-2" />,
-      details: "Tech: OAuth 2.0, JWT, HTTPS, input sanitization. Ensuring data privacy and security.",
+      details: "Tech: OAuth 2.0, JWT, HTTPS, input sanitization, CORS, secure token storage. Ensuring data privacy and security.",
       implemented: false,
+      content: (
+        <div className="space-y-2 pt-2 border-t mt-2">
+            <h4 className="text-sm font-medium text-muted-foreground mb-1">Key Security Layers:</h4>
+            <ul className="list-disc list-inside text-xs text-foreground/90 space-y-1 pl-4">
+                <li><ShieldCheck size={14} className="inline mr-1.5 text-green-500" />OAuth 2.0 (e.g., Google Login via Passport.js)</li>
+                <li><ShieldCheck size={14} className="inline mr-1.5 text-green-500" />JWT for session management with expiration & signature</li>
+                <li><ShieldCheck size={14} className="inline mr-1.5 text-green-500" />HTTPS for encrypted data transmission (via deployment platform)</li>
+                <li><ShieldCheck size={14} className="inline mr-1.5 text-green-500" />Input Sanitization (e.g., using express-validator)</li>
+                <li><ShieldCheck size={14} className="inline mr-1.5 text-green-500" />CORS Protection (allowing only frontend origin)</li>
+                <li><ShieldCheck size={14} className="inline mr-1.5 text-green-500" />Secure Token Storage (e.g., localStorage or HttpOnly cookies)</li>
+                <li><ShieldCheck size={14} className="inline mr-1.5 text-green-500" />Secure HTTP Headers (e.g., via Helmet.js)</li>
+            </ul>
+            <p className="text-xs text-muted-foreground/70 italic pt-1">(Backend setup required for full implementation. This card outlines the planned approach.)</p>
+        </div>
+      )
     }
   ];
 
@@ -322,12 +337,17 @@ export function PersonalFinancePlaceholder() {
       } catch (error) {
         console.error("Error fetching FX rates:", error);
         setFxRates({});
+        toast({
+            title: "FX Rate Error",
+            description: `Could not fetch exchange rates for ${baseCurrency}.`,
+            variant: "destructive",
+        });
       } finally {
         setFetchingRates(false);
       }
     }
     fetchFxRates();
-  }, [baseCurrency, currencies]);
+  }, [baseCurrency, currencies, toast]);
 
   useEffect(() => {
     const updatedBudgets: {[key: string]: string} = {};
@@ -386,6 +406,7 @@ export function PersonalFinancePlaceholder() {
                 {!feature.implemented && (
                      <div className="p-3 bg-muted/50 rounded-md text-center text-sm text-muted-foreground italic">
                         <Construction size={18} className="inline-block mr-2 text-primary" /> Feature under development.
+                        {feature.content && feature.content}
                     </div>
                 )}
 
@@ -436,11 +457,11 @@ export function PersonalFinancePlaceholder() {
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Expense Analytics Chart Implemented</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500" /> Smart Alerts UI (In-App & Email Config) Added</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Transaction Categorization (Illustrative UI)</li>
-            <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Savings Goals (UI Placeholder)</li>
-            <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Security & Authentication Setup (Conceptual)</li>
+            <li className="flex items-center"><Construction size={16} className="mr-2 text-yellow-500"/> Savings Goals (UI Placeholder)</li>
+            <li className="flex items-center"><Construction size={16} className="mr-2 text-yellow-500"/> Security & Authentication Setup (Conceptual - UI Updated)</li>
             <li className="flex items-center text-muted-foreground/50"><Lock size={16} className="mr-2"/> Beta Launch</li>
             </ul>
-            <Progress value={75} className="mt-3 h-2 [&>div]:bg-accent" />
+            <Progress value={80} className="mt-3 h-2 [&>div]:bg-accent" />
              <p className="text-xs text-muted-foreground text-center pt-2">
                 (Progress is illustrative.)
             </p>
