@@ -1,3 +1,4 @@
+
 // @ts-nocheck
 'use client';
 
@@ -5,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { Label } from "@/components/ui/label"; // Added import for Label
+import { Label } from "@/components/ui/label";
 import { Wallet, PieChart, Link2, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
@@ -13,7 +14,7 @@ import { useCurrencies } from "@/hooks/use-currencies";
 import { getLatestRates } from "@/lib/frankfurter";
 import { CurrencySelector } from "@/components/currency/currency-selector";
 import { ScrollArea } from "@/components/ui/scroll-area";
-
+import ExpenseAnalytics from "./expense-analytics"; // Added import
 
 const features = [
   {
@@ -28,6 +29,7 @@ const features = [
     description: "Visualize where your money goes — in any currency.",
     icon: <PieChart size={20} className="text-accent mr-2" />,
     details: "Tech: Recharts. Store categorized expenses by currency, display charts.",
+    implemented: true, // Mark as implemented for this card
   },
   {
     title: "Bank Sync",
@@ -61,6 +63,16 @@ const features = [
   }
 ];
 
+// Sample expense data for the chart
+const sampleExpenses = [
+  { category: "Food", amount: 120, currency: "USD" },
+  { category: "Transport", amount: 80, currency: "USD" },
+  { category: "Entertainment", amount: 100, currency: "USD" },
+  { category: "Bills", amount: 150, currency: "USD" },
+  { category: "Shopping", amount: 90, currency: "USD" },
+];
+
+
 export function PersonalFinancePlaceholder() {
   const { currencies, loading: loadingCurrencies, error: errorCurrencies, getCurrencyDetails } = useCurrencies();
   const [fxRates, setFxRates] = useState<{[key: string]: number}>({});
@@ -74,7 +86,6 @@ export function PersonalFinancePlaceholder() {
       if (!baseCurrency || currencies.length === 0) return;
       setFetchingRates(true);
       try {
-        // Fetch rates for all available currencies against the baseCurrency
         const allOtherCurrencies = currencies.filter(c => c.code !== baseCurrency).map(c => c.code);
         if (allOtherCurrencies.length > 0) {
             const response = await getLatestRates(baseCurrency, allOtherCurrencies);
@@ -85,7 +96,7 @@ export function PersonalFinancePlaceholder() {
                 setFxRates({});
             }
         } else {
-            setFxRates({}); // No other currencies to convert to
+            setFxRates({});
         }
       } catch (error) {
         console.error("Error fetching FX rates:", error);
@@ -133,56 +144,62 @@ export function PersonalFinancePlaceholder() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         {features.map((feature) => (
           <Card key={feature.title} className={`shadow-md hover:shadow-lg transition-shadow duration-200 flex flex-col ${feature.implemented ? 'border-accent' : 'border-border'}`}>
-            <CardHeader>
-              <CardTitle className="text-xl text-primary flex items-center">
-                {feature.icon} {feature.title}
-                 {feature.implemented && <CheckCircle size={18} className="text-green-500 ml-auto" />}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex-grow space-y-3">
-              <p className="text-sm text-muted-foreground">{feature.description}</p>
-              {feature.title === "Budget Tracking & FX Rates" && (
-                <div className="space-y-2 pt-2 border-t mt-2">
-                    <Label htmlFor="baseCurrencyBudget" className="text-xs text-muted-foreground">Base Currency for Budget</Label>
-                     <CurrencySelector
-                        currencies={currencies}
-                        value={baseCurrency}
-                        onChange={setBaseCurrency}
-                        disabled={loadingCurrencies || fetchingRates}
+            {feature.title !== "Expense Analytics" && (
+              <CardHeader>
+                <CardTitle className="text-xl text-primary flex items-center">
+                  {feature.icon} {feature.title}
+                  {feature.implemented && <CheckCircle size={18} className="text-green-500 ml-auto" />}
+                </CardTitle>
+              </CardHeader>
+            )}
+            {feature.title === "Expense Analytics" ? (
+                 <ExpenseAnalytics expenses={sampleExpenses} baseCurrency={baseCurrency} />
+            ) : (
+              <CardContent className="flex-grow space-y-3">
+                <p className="text-sm text-muted-foreground">{feature.description}</p>
+                {feature.title === "Budget Tracking & FX Rates" && (
+                  <div className="space-y-2 pt-2 border-t mt-2">
+                      <Label htmlFor="baseCurrencyBudget" className="text-xs text-muted-foreground">Base Currency for Budget</Label>
+                      <CurrencySelector
+                          currencies={currencies}
+                          value={baseCurrency}
+                          onChange={setBaseCurrency}
+                          disabled={loadingCurrencies || fetchingRates}
+                        />
+                      <Label htmlFor="budgetValue" className="text-xs text-muted-foreground">Set Your Budget ({getCurrencyDetails(baseCurrency)?.symbol || baseCurrency})</Label>
+                      <Input
+                          id="budgetValue"
+                          type="number"
+                          value={budget}
+                          onChange={(e) => setBudget(parseFloat(e.target.value) || 0)}
+                          className="text-sm"
+                          disabled={fetchingRates}
                       />
-                    <Label htmlFor="budgetValue" className="text-xs text-muted-foreground">Set Your Budget ({getCurrencyDetails(baseCurrency)?.symbol || baseCurrency})</Label>
-                    <Input
-                        id="budgetValue"
-                        type="number"
-                        value={budget}
-                        onChange={(e) => setBudget(parseFloat(e.target.value) || 0)}
-                        className="text-sm"
-                        disabled={fetchingRates}
-                    />
-                    {fetchingRates && <p className="text-xs text-accent">Fetching rates...</p>}
-                    {!fetchingRates && Object.keys(convertedBudgets).length > 0 && (
-                       <>
-                        <p className="text-xs text-muted-foreground mt-1">Converted Budgets:</p>
-                        <ScrollArea className="h-24 text-xs text-foreground border rounded-md p-2 bg-background/30">
-                        {Object.entries(convertedBudgets).map(([currency, amount]) => {
-                            const details = getCurrencyDetails(currency);
-                            return (
-                                <div key={currency} className="flex justify-between items-center py-0.5">
-                                    <span>{details?.symbol || ''}{currency}:</span>
-                                    <span>{amount}</span>
-                                </div>
-                            )
-                        })}
-                        </ScrollArea>
-                       </>
-                    )}
-                    {!fetchingRates && Object.keys(convertedBudgets).length === 0 && baseCurrency && !loadingCurrencies && (
-                        <p className="text-xs text-muted-foreground/70 italic mt-1">No other currencies available for conversion or rates could not be fetched.</p>
-                    )}
-                </div>
-              )}
-              <p className="text-xs text-muted-foreground/70 italic pt-1 border-t border-dashed mt-2">{feature.details}</p>
-            </CardContent>
+                      {fetchingRates && <p className="text-xs text-accent">Fetching rates...</p>}
+                      {!fetchingRates && Object.keys(convertedBudgets).length > 0 && (
+                        <>
+                          <p className="text-xs text-muted-foreground mt-1">Converted Budgets:</p>
+                          <ScrollArea className="h-24 text-xs text-foreground border rounded-md p-2 bg-background/30">
+                          {Object.entries(convertedBudgets).map(([currency, amount]) => {
+                              const details = getCurrencyDetails(currency);
+                              return (
+                                  <div key={currency} className="flex justify-between items-center py-0.5">
+                                      <span>{details?.symbol || ''}{currency}:</span>
+                                      <span>{amount}</span>
+                                  </div>
+                              )
+                          })}
+                          </ScrollArea>
+                        </>
+                      )}
+                      {!fetchingRates && Object.keys(convertedBudgets).length === 0 && baseCurrency && !loadingCurrencies && (
+                          <p className="text-xs text-muted-foreground/70 italic mt-1">No other currencies available for conversion or rates could not be fetched.</p>
+                      )}
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground/70 italic pt-1 border-t border-dashed mt-2">{feature.details}</p>
+              </CardContent>
+            )}
           </Card>
         ))}
       </div>
@@ -223,12 +240,12 @@ export function PersonalFinancePlaceholder() {
             <ul className="text-sm text-muted-foreground space-y-1.5">
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Feature Planning & Design</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Core API Integration Strategy (Frankfurter)</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Expense Analytics Chart Implemented</li>
             <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Security & Authentication Setup</li>
             <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Initial Backend Development (Placeholder)</li>
-            <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Frontend Implementation (Budget Tracking Basic)</li>
             <li className="flex items-center text-muted-foreground/50"><Lock size={16} className="mr-2"/> Beta Launch</li>
             </ul>
-            <Progress value={33} className="mt-3 h-2 [&>div]:bg-accent" />
+            <Progress value={50} className="mt-3 h-2 [&>div]:bg-accent" />
              <p className="text-xs text-muted-foreground text-center pt-2">
                 (Progress is illustrative.)
             </p>
