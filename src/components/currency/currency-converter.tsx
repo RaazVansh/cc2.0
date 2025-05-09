@@ -7,19 +7,28 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { CurrencySelector } from './currency-selector';
 import { useCurrencies } from '@/hooks/use-currencies';
 import { getLatestRates } from '@/lib/frankfurter';
-import type { FrankfurterRate } from '@/lib/types';
 import { ArrowRightLeft, Loader2, AlertTriangle } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { FavoriteButton } from '@/components/favorites/favorite-button';
 
 const DEFAULT_FROM_CURRENCY = 'USD';
 const DEFAULT_TO_CURRENCY = 'EUR';
+const DEFAULT_AMOUNT = '1';
 
-export function CurrencyConverter() {
+interface CurrencyConverterProps {
+  initialAmount?: string | null;
+  initialFrom?: string | null;
+  initialTo?: string | null;
+}
+
+export function CurrencyConverter({ initialAmount, initialFrom, initialTo }: CurrencyConverterProps) {
   const { currencies, loading: loadingCurrencies, error: errorCurrencies, getCurrencyDetails } = useCurrencies();
-  const [amount, setAmount] = useState<string>('1');
-  const [fromCurrency, setFromCurrency] = useState<string>(DEFAULT_FROM_CURRENCY);
-  const [toCurrency, setToCurrency] = useState<string>(DEFAULT_TO_CURRENCY);
+  
+  // Initialize state with props or defaults
+  const [amount, setAmount] = useState<string>(initialAmount || DEFAULT_AMOUNT);
+  const [fromCurrency, setFromCurrency] = useState<string>(initialFrom || DEFAULT_FROM_CURRENCY);
+  const [toCurrency, setToCurrency] = useState<string>(initialTo || DEFAULT_TO_CURRENCY);
+  
   const [convertedAmount, setConvertedAmount] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +37,7 @@ export function CurrencyConverter() {
   const handleConvert = useCallback(async () => {
     if (!amount || !fromCurrency || !toCurrency) {
       setError('Please fill in all fields.');
+      setConvertedAmount(null);
       return;
     }
     if (fromCurrency === toCurrency) {
@@ -61,28 +71,67 @@ export function CurrencyConverter() {
     }
   }, [amount, fromCurrency, toCurrency, toast]);
 
+  // Effect to update amount if initialAmount prop changes
   useEffect(() => {
-    // Auto-convert on initial load or when currencies are ready
-    if (currencies.length > 0 && fromCurrency && toCurrency && amount) {
-        // Set default currencies if not already set by user interaction or previous state
-        if (!currencies.find(c => c.code === fromCurrency)) {
-            setFromCurrency(DEFAULT_FROM_CURRENCY);
-        }
-        if (!currencies.find(c => c.code === toCurrency)) {
-            setToCurrency(DEFAULT_TO_CURRENCY);
-        }
-        handleConvert();
+    if (initialAmount && initialAmount !== amount) {
+      setAmount(initialAmount);
+    } else if (!initialAmount && amount !== DEFAULT_AMOUNT) {
+      // If prop is removed/null, reset to default if not already default
+      setAmount(DEFAULT_AMOUNT);
+    }
+  }, [initialAmount, amount]);
+
+  // Effect to update fromCurrency if initialFrom prop changes or currencies load
+  useEffect(() => {
+    if (currencies.length === 0 && !loadingCurrencies) return; // Don't run if currencies not loaded yet, unless loading just finished
+
+    if (initialFrom) {
+      if (currencies.find(c => c.code === initialFrom)) {
+        if (initialFrom !== fromCurrency) setFromCurrency(initialFrom);
+      } else if (currencies.length > 0 && fromCurrency !== DEFAULT_FROM_CURRENCY) {
+        // initialFrom is invalid, reset to default
+        setFromCurrency(DEFAULT_FROM_CURRENCY);
+        toast({ title: "Invalid Currency", description: `From-currency ${initialFrom} is not supported. Reset to ${DEFAULT_FROM_CURRENCY}.`, variant: "default" });
+      }
+    } else if (currencies.length > 0 && (!fromCurrency || !currencies.find(c => c.code === fromCurrency))) {
+      // No initialFrom prop or current fromCurrency is invalid, ensure it's the default
+       if (fromCurrency !== DEFAULT_FROM_CURRENCY) setFromCurrency(DEFAULT_FROM_CURRENCY);
+    }
+  }, [initialFrom, fromCurrency, currencies, loadingCurrencies, toast]);
+
+  // Effect to update toCurrency if initialTo prop changes or currencies load
+  useEffect(() => {
+     if (currencies.length === 0 && !loadingCurrencies) return;
+
+    if (initialTo) {
+      if (currencies.find(c => c.code === initialTo)) {
+         if (initialTo !== toCurrency) setToCurrency(initialTo);
+      } else if (currencies.length > 0 && toCurrency !== DEFAULT_TO_CURRENCY) {
+        // initialTo is invalid, reset to default
+        setToCurrency(DEFAULT_TO_CURRENCY);
+        toast({ title: "Invalid Currency", description: `To-currency ${initialTo} is not supported. Reset to ${DEFAULT_TO_CURRENCY}.`, variant: "default" });
+      }
+    } else if (currencies.length > 0 && (!toCurrency || !currencies.find(c => c.code === toCurrency))) {
+      // No initialTo prop or current toCurrency is invalid, ensure it's the default
+      if (toCurrency !== DEFAULT_TO_CURRENCY) setToCurrency(DEFAULT_TO_CURRENCY);
+    }
+  }, [initialTo, toCurrency, currencies, loadingCurrencies, toast]);
+  
+
+  // Effect to perform conversion when relevant state or currencies list changes.
+  useEffect(() => {
+    // Ensure currencies are loaded and all values are set before converting
+    if (amount && fromCurrency && toCurrency && currencies.length > 0 && !loadingCurrencies) {
+      handleConvert();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currencies, handleConvert]); // Removed fromCurrency, toCurrency, amount to prevent excessive calls on input change
-
+  }, [amount, fromCurrency, toCurrency, currencies, loadingCurrencies]); // handleConvert is not in deps to avoid loops
 
   const handleSwapCurrencies = () => {
     setFromCurrency(toCurrency);
     setToCurrency(fromCurrency);
-    // Optionally, if you want to clear the converted amount or re-trigger conversion:
     setConvertedAmount(null); 
-    // handleConvert(); // if you want to auto-convert after swap
+    // Conversion will be triggered by the useEffect above
   };
 
   if (loadingCurrencies) {
@@ -128,7 +177,7 @@ export function CurrencyConverter() {
               id="amount"
               type="number"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(e) => setAmount(e.target.value || '')} // Ensure empty string if cleared
               placeholder="Enter amount"
               className="text-base"
               min="0"
