@@ -4,22 +4,22 @@ export function CurrencyCompanionLogo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 250 50" // Increased viewBox width for longer text
-      width="160" // Increased width for better rendering of longer text
+      viewBox="0 0 290 50" // Adjusted viewBox width for "Currency Companion CC"
+      width="180" // Adjusted width for "Currency Companion CC"
       height="30"
-      aria-label="Currency Companion Logo"
+      aria-label="Currency Companion CC Logo" // Updated aria-label
       {...props}
     >
-      <rect width="250" height="50" fill="transparent" />
+      <rect width="290" height="50" fill="transparent" /> {/* Adjusted rect width */}
       <text
         x="10"
         y="35"
         fontFamily="var(--font-geist-sans, Arial, sans-serif)"
-        fontSize="28" // Slightly reduced font size to fit
+        fontSize="28" 
         fontWeight="bold"
         fill="hsl(var(--accent))"
       >
-        Currency Companion
+        Currency Companion CC
       </text>
     </svg>
   );

@@ -19,8 +19,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: 'Currency Companion',
-    template: '%s | Currency Companion',
+    default: 'Currency Companion CC',
+    template: '%s | Currency Companion CC',
   },
   description: 'Your Smart Assistant for Real-Time Currency Conversion & Insights',
 };

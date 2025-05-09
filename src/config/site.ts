@@ -11,7 +11,7 @@ export type NavItem = {
 };
 
 export const siteConfig = {
-  name: "Currency Companion",
+  name: "Currency Companion CC",
   description: "Your Smart Assistant for Real-Time Currency Conversion & Insights",
   mainNav: [
     {
@@ -46,3 +46,4 @@ export const siteConfig = {
     },
   ] satisfies NavItem[],
 };
+
