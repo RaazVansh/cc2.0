@@ -4,22 +4,23 @@ export function CurrencyCompanionLogo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 290 50" // Adjusted viewBox width for "Currency Companion CC"
-      width="180" // Adjusted width for "Currency Companion CC"
-      height="30"
-      aria-label="Currency Companion CC Logo" // Updated aria-label
-      {...props}
+      viewBox="0 0 50 50" // Square viewBox for "CC"
+      width="30"        // Default display width, can be overridden
+      height="30"       // Default display height, can be overridden
+      aria-label="Currency Companion CC Logo"
+      {...props} // className will be passed here for text color
     >
-      <rect width="290" height="50" fill="transparent" /> {/* Adjusted rect width */}
       <text
-        x="10"
-        y="35"
+        x="50%"
+        y="50%"
         fontFamily="var(--font-geist-sans, Arial, sans-serif)"
-        fontSize="28" 
+        fontSize="28" // Relative to viewBox units, making "CC" prominent
         fontWeight="bold"
-        fill="hsl(var(--accent))"
+        fill="currentColor" // Use currentColor to inherit from parent CSS
+        textAnchor="middle"
+        dominantBaseline="middle" // Helps with vertical centering
       >
-        Currency Companion CC
+        CC
       </text>
     </svg>
   );

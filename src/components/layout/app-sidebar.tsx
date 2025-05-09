@@ -10,7 +10,7 @@ import {
   SidebarMenuButton,
   useSidebar,
 } from '@/components/ui/sidebar';
-import { CurrencyCompanionLogo } from '@/components/icons/logo'; // Updated logo import
+import { CurrencyCompanionLogo } from '@/components/icons/logo';
 import { siteConfig } from '@/config/site';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,7 @@ export function AppSidebar() {
       <SidebarHeader className="p-4 border-b border-sidebar-border">
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2" prefetch={false}>
-            <CurrencyCompanionLogo className={cn(open || isMobile ? "fill-accent" : "fill-muted-foreground group-hover:fill-accent transition-colors duration-300")} />
+            <CurrencyCompanionLogo className={cn(open || isMobile ? "text-accent" : "text-muted-foreground group-hover:text-accent transition-colors duration-300")} />
           </Link>
           {!isMobile && (
              <Button variant="ghost" size="icon" onClick={toggleSidebar} className="text-sidebar-foreground hover:text-sidebar-accent-foreground">
