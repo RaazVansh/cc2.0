@@ -28,6 +28,7 @@ export function CurrencySelector({
         <ScrollArea className="h-[200px]">
           {currencies.map((currency) => (
             <SelectItem key={currency.code} value={currency.code}>
+              {currency.symbol && <span className="mr-2 opacity-70">{currency.symbol}</span>}
               {currency.code} - {currency.name}
             </SelectItem>
           ))}

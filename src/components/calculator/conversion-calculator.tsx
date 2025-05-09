@@ -12,7 +12,7 @@ import { Loader2, AlertTriangle, CalculatorIcon, Percent } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 
 export function ConversionCalculator() {
-  const { currencies, loading: loadingCurrencies, error: errorCurrencies } = useCurrencies();
+  const { currencies, loading: loadingCurrencies, error: errorCurrencies, getCurrencyDetails } = useCurrencies();
   const [productPrice, setProductPrice] = useState<string>('');
   const [taxRate, setTaxRate] = useState<string>(''); // Percentage
   const [shippingCost, setShippingCost] = useState<string>('');
@@ -23,17 +23,17 @@ export function ConversionCalculator() {
   const [totalInTarget, setTotalInTarget] = useState<number | null>(null);
   
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
+  const [errorCalc, setErrorCalc] = useState<string | null>(null); // Renamed to avoid conflict
   const { toast } = useToast();
 
   const calculateTotal = useCallback(() => {
-    setError(null);
+    setErrorCalc(null);
     const price = parseFloat(productPrice);
     const tax = parseFloat(taxRate);
     const shipping = parseFloat(shippingCost);
 
     if (isNaN(price) || price < 0) {
-      setError("Product price must be a valid positive number.");
+      setErrorCalc("Product price must be a valid positive number.");
       setTotalInSource(null);
       setTotalInTarget(null);
       return null;
@@ -58,7 +58,7 @@ export function ConversionCalculator() {
         return;
     }
     if (!sourceCurrency || !targetCurrency) {
-        setError("Please select source and target currencies.");
+        setErrorCalc("Please select source and target currencies.");
         setTotalInTarget(null);
         return;
     }
@@ -68,7 +68,7 @@ export function ConversionCalculator() {
     }
 
     setIsLoading(true);
-    setError(null);
+    setErrorCalc(null);
     try {
       const data = await getLatestRates(sourceCurrency, targetCurrency);
       if (data && data.rates && data.rates[targetCurrency]) {
@@ -79,7 +79,7 @@ export function ConversionCalculator() {
       }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
-      setError(errorMessage);
+      setErrorCalc(errorMessage);
       setTotalInTarget(null);
       toast({ title: "Conversion Error", description: errorMessage, variant: "destructive" });
     } finally {
@@ -87,13 +87,11 @@ export function ConversionCalculator() {
     }
   };
   
-  // Recalculate source total whenever inputs change
   useEffect(() => {
     calculateTotal();
-    setTotalInTarget(null); // Clear target total when inputs change
+    setTotalInTarget(null); 
   }, [productPrice, taxRate, shippingCost, calculateTotal]);
 
-  // Auto-set default currencies
    useEffect(() => {
     if (currencies.length > 0) {
         if (!sourceCurrency || !currencies.find(c => c.code === sourceCurrency)) {
@@ -128,6 +126,9 @@ export function ConversionCalculator() {
       </Card>
     );
   }
+  
+  const sourceCurrencyDetails = getCurrencyDetails(sourceCurrency);
+  const targetCurrencyDetails = getCurrencyDetails(targetCurrency);
 
   return (
     <Card className="w-full max-w-xl mx-auto shadow-xl rounded-lg">
@@ -167,7 +168,10 @@ export function ConversionCalculator() {
         {totalInSource !== null && totalInSource >= 0 && (
           <div className="p-4 bg-secondary/30 rounded-md shadow-inner">
             <p className="text-sm text-muted-foreground">Total in Source Currency:</p>
-            <p className="text-2xl font-bold text-primary">{totalInSource.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} {sourceCurrency}</p>
+            <p className="text-2xl font-bold text-primary">
+                {totalInSource.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} 
+                <span className="ml-1 text-xl font-normal text-muted-foreground">{sourceCurrencyDetails?.symbol || ''} {sourceCurrency}</span>
+            </p>
           </div>
         )}
 
@@ -181,10 +185,10 @@ export function ConversionCalculator() {
           Calculate & Convert Total
         </Button>
         
-        {error && (
+        {errorCalc && (
           <div className="mt-4 p-3 bg-destructive/10 border border-destructive/20 rounded-md text-destructive text-sm flex items-center">
             <AlertTriangle className="h-4 w-4 mr-2 flex-shrink-0" />
-            {error}
+            {errorCalc}
           </div>
         )}
 
@@ -194,7 +198,8 @@ export function ConversionCalculator() {
             <div className="w-full text-center">
               <p className="text-sm text-muted-foreground">Estimated Total in Target Currency:</p>
               <p className="text-3xl font-bold text-accent">
-                {totalInTarget.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} {targetCurrency}
+                {totalInTarget.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} 
+                <span className="ml-1 text-2xl font-normal text-muted-foreground">{targetCurrencyDetails?.symbol || ''} {targetCurrency}</span>
               </p>
             </div>
         </CardFooter>

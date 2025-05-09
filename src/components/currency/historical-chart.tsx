@@ -8,7 +8,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLe
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useCurrencies } from '@/hooks/use-currencies';
 import { getHistoricalRates } from '@/lib/frankfurter';
-import type { HistoricalDataPoint } from '@/lib/types';
+import type { HistoricalDataPoint, Currency } from '@/lib/types';
 import { format, subDays } from 'date-fns';
 import { Loader2, AlertTriangle, BarChart3 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
@@ -18,7 +18,7 @@ const DEFAULT_CHART_TO_CURRENCY = 'EUR';
 const HISTORY_DAYS = 7;
 
 export function HistoricalChart() {
-  const { currencies, loading: loadingCurrencies, error: errorCurrencies } = useCurrencies();
+  const { currencies, loading: loadingCurrencies, error: errorCurrencies, getCurrencyDetails } = useCurrencies();
   const [fromCurrency, setFromCurrency] = useState<string>(DEFAULT_CHART_FROM_CURRENCY);
   const [toCurrency, setToCurrency] = useState<string>(DEFAULT_CHART_TO_CURRENCY);
   const [historicalData, setHistoricalData] = useState<HistoricalDataPoint[]>([]);
@@ -87,6 +87,7 @@ export function HistoricalChart() {
       }
       fetchHistoricalData();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currencies, fetchHistoricalData]);
 
 
@@ -118,9 +119,12 @@ export function HistoricalChart() {
     );
   }
   
+  const fromCurrencyDetails = getCurrencyDetails(fromCurrency);
+  const toCurrencyDetails = getCurrencyDetails(toCurrency);
+
   const chartConfig = {
     rate: {
-      label: `${toCurrency} per ${fromCurrency}`,
+      label: `${toCurrencyDetails?.symbol || ''}${toCurrency} / ${fromCurrencyDetails?.symbol || ''}${fromCurrency}`,
       color: "hsl(var(--accent))",
     },
   } satisfies import('@/components/ui/chart').ChartConfig;
@@ -131,7 +135,9 @@ export function HistoricalChart() {
       <CardHeader className="items-center pb-0">
         <CardTitle className="text-xl font-semibold text-primary">Historical Rates (Last {HISTORY_DAYS} Days)</CardTitle>
         <CardDescription>
-          {fromCurrency && toCurrency ? `Exchange rate from ${fromCurrency} to ${toCurrency}` : "Select currencies to view historical data"}
+          {fromCurrencyDetails && toCurrencyDetails ? 
+            `Exchange rate from ${fromCurrencyDetails.symbol || ''}${fromCurrencyDetails.code} to ${toCurrencyDetails.symbol || ''}${toCurrencyDetails.code}` 
+            : "Select currencies to view historical data"}
         </CardDescription>
       </CardHeader>
       <CardContent className="p-6">
@@ -143,7 +149,12 @@ export function HistoricalChart() {
                 <SelectValue placeholder="From" />
               </SelectTrigger>
               <SelectContent>
-                {currencies.map(c => <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>)}
+                {currencies.map(c => (
+                  <SelectItem key={c.code} value={c.code}>
+                    {c.symbol && <span className="mr-2 opacity-70">{c.symbol}</span>}
+                    {c.code} - {c.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -154,7 +165,12 @@ export function HistoricalChart() {
                 <SelectValue placeholder="To" />
               </SelectTrigger>
               <SelectContent>
-                {currencies.map(c => <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>)}
+                {currencies.map(c => (
+                  <SelectItem key={c.code} value={c.code}>
+                    {c.symbol && <span className="mr-2 opacity-70">{c.symbol}</span>}
+                    {c.code} - {c.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -175,7 +191,7 @@ export function HistoricalChart() {
              <div className="h-[300px] flex flex-col items-center justify-center text-muted-foreground bg-muted/50 rounded-md p-4">
                 <BarChart3 className="h-12 w-12 mb-4 text-muted-foreground/50" />
                 <p className="font-medium">No data available.</p>
-                <p className="text-sm text-center">Could not retrieve historical data for {fromCurrency} to {toCurrency}. Try another pair or check back later.</p>
+                <p className="text-sm text-center">Could not retrieve historical data for {fromCurrencyDetails?.code} to {toCurrencyDetails?.code}. Try another pair or check back later.</p>
             </div>
         )}
         {!error && !isLoading && historicalData.length > 0 && (

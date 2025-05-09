@@ -23,7 +23,7 @@ const formSchema = z.object({
   amount: z.coerce.number().positive("Amount must be positive").optional(),
 }).refine(data => data.baseCurrency !== data.targetCurrency, {
   message: "Base and target currencies cannot be the same.",
-  path: ["targetCurrency"], // Point error to targetCurrency field
+  path: ["targetCurrency"], 
 });
 
 type PredictionFormValues = z.infer<typeof formSchema>;
@@ -36,7 +36,7 @@ const timeframes = [
 ];
 
 export function RatePredictionTool() {
-  const { currencies, loading: loadingCurrencies, error: errorCurrencies } = useCurrencies();
+  const { currencies, loading: loadingCurrencies, error: errorCurrencies, getCurrencyDetails } = useCurrencies();
   const [prediction, setPrediction] = useState<PredictExchangeRateOutput | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +95,9 @@ export function RatePredictionTool() {
       </Card>
     );
   }
+  
+  const targetCurrencyDetails = prediction ? getCurrencyDetails(form.getValues().targetCurrency) : null;
+
 
   return (
     <Card className="w-full max-w-2xl mx-auto shadow-xl rounded-lg">
@@ -200,7 +203,9 @@ export function RatePredictionTool() {
           <h3 className="text-xl font-semibold text-primary">Prediction Result:</h3>
           <div className="w-full space-y-3 p-4 bg-background rounded-md shadow">
             <div className="flex justify-between items-baseline">
-              <span className="text-sm text-muted-foreground">Predicted Rate ({prediction.predictedRate ? form.getValues().targetCurrency : ''}):</span>
+              <span className="text-sm text-muted-foreground">
+                Predicted Rate ({targetCurrencyDetails?.symbol || ''} {targetCurrencyDetails?.code || form.getValues().targetCurrency}):
+              </span>
               <span className="text-2xl font-bold text-accent">
                 {prediction.predictedRate ? prediction.predictedRate.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : "N/A"}
               </span>

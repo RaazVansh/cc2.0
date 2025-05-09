@@ -16,7 +16,7 @@ const DEFAULT_FROM_CURRENCY = 'USD';
 const DEFAULT_TO_CURRENCY = 'EUR';
 
 export function CurrencyConverter() {
-  const { currencies, loading: loadingCurrencies, error: errorCurrencies } = useCurrencies();
+  const { currencies, loading: loadingCurrencies, error: errorCurrencies, getCurrencyDetails } = useCurrencies();
   const [amount, setAmount] = useState<string>('1');
   const [fromCurrency, setFromCurrency] = useState<string>(DEFAULT_FROM_CURRENCY);
   const [toCurrency, setToCurrency] = useState<string>(DEFAULT_TO_CURRENCY);
@@ -73,6 +73,7 @@ export function CurrencyConverter() {
         }
         handleConvert();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currencies, handleConvert]); // Removed fromCurrency, toCurrency, amount to prevent excessive calls on input change
 
 
@@ -111,6 +112,8 @@ export function CurrencyConverter() {
       </Card>
     );
   }
+  
+  const toCurrencyDetails = getCurrencyDetails(toCurrency);
 
   return (
     <Card className="w-full max-w-2xl mx-auto shadow-xl rounded-lg">
@@ -174,7 +177,10 @@ export function CurrencyConverter() {
           <div className="mt-6 p-6 bg-secondary/50 rounded-lg text-center shadow-inner">
             <p className="text-sm text-muted-foreground">Converted Amount</p>
             <p className="text-3xl font-bold text-primary">
-              {convertedAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {toCurrency}
+              {convertedAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              <span className="ml-1 text-2xl font-normal text-muted-foreground">
+                {toCurrencyDetails?.symbol || ''} {toCurrency}
+              </span>
             </p>
           </div>
         )}

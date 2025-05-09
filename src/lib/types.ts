@@ -1,6 +1,7 @@
 export interface Currency {
   code: string;
   name: string;
+  symbol?: string; // Added symbol, optional for currencies not in our static list
 }
 
 export interface FrankfurterRate {

@@ -18,7 +18,7 @@ const DEFAULT_FROM_CURRENCY = 'USD';
 const defaultInitialTargets = ['EUR', 'GBP', 'JPY', 'CAD', 'AUD'];
 
 export function MultiCurrencyConverter() {
-  const { currencies, loading: loadingCurrencies, error: errorCurrencies } = useCurrencies();
+  const { currencies, loading: loadingCurrencies, error: errorCurrencies, getCurrencyDetails } = useCurrencies();
   const [amount, setAmount] = useState<string>('100');
   const [fromCurrency, setFromCurrency] = useState<string>(DEFAULT_FROM_CURRENCY);
   const [targetCurrencies, setTargetCurrencies] = useState<string[]>(
@@ -36,7 +36,7 @@ export function MultiCurrencyConverter() {
     // Ensure fromCurrency is valid or set a default
     if (!currentFrom || !currencies.find(c => c.code === currentFrom)) {
       currentFrom = currencies.find(c => c.code === DEFAULT_FROM_CURRENCY)?.code || currencies[0]?.code || '';
-      // Only call setFromCurrency if it's actually changing to prevent potential loops if fromCurrency itself was a dependency for another effect elsewhere.
+      // Only call setFromCurrency if it's actually changing
       if (fromCurrency !== currentFrom) {
         setFromCurrency(currentFrom);
       }
@@ -44,31 +44,28 @@ export function MultiCurrencyConverter() {
 
     // Validate targetCurrencies: must exist, not be fromCurrency, be unique
     let newTargets = targetCurrencies
-      .map(tc => currencies.find(c => c.code === tc)?.code) // Get valid codes from current state
-      .filter((tc): tc is string => !!tc) // Filter out invalid/undefined
-      .filter(tc => tc !== currentFrom) // Ensure not same as fromCurrency
-      .filter((value, index, self) => self.indexOf(value) === index); // Ensure uniqueness
+      .map(tc => currencies.find(c => c.code === tc)?.code) 
+      .filter((tc): tc is string => !!tc) 
+      .filter(tc => tc !== currentFrom) 
+      .filter((value, index, self) => self.indexOf(value) === index); 
 
-    // If after validation, we have fewer targets than desired (or initially), try to fill them
-    // This ensures that upon loading or if fromCurrency changes, the list is appropriately populated.
-    const desiredTargetCount = Math.min(MAX_TARGET_CURRENCIES, currencies.length -1); // -1 for fromCurrency
+    const desiredTargetCount = Math.min(MAX_TARGET_CURRENCIES, currencies.length > 0 ? currencies.length -1 : 0);
 
     if (newTargets.length < desiredTargetCount) {
         const potentialAdditions = currencies
             .map(c => c.code)
-            .filter(code => code !== currentFrom && !newTargets.includes(code)); // Not fromCurrency and not already in newTargets
+            .filter(code => code !== currentFrom && !newTargets.includes(code)); 
         
-        newTargets.push(...potentialAdditions.slice(0, desiredTargetCount - newTargets.length));
+        newTargets.push(...potentialAdditions.slice(0, Math.max(0, desiredTargetCount - newTargets.length)));
     }
     
-    // Ensure we don't exceed MAX_TARGET_CURRENCIES
     newTargets = newTargets.slice(0, MAX_TARGET_CURRENCIES);
 
-    // Only update if there's an actual change in the array content
     if (JSON.stringify(targetCurrencies) !== JSON.stringify(newTargets)) {
       setTargetCurrencies(newTargets);
     }
-  }, [currencies, fromCurrency, targetCurrencies, setFromCurrency, setTargetCurrencies]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps  
+  }, [currencies, fromCurrency]); // Removed targetCurrencies from deps to avoid loop, setTargetCurrencies
 
 
   const handleAddTargetCurrency = () => {
@@ -183,7 +180,10 @@ export function MultiCurrencyConverter() {
             <CurrencySelector
               currencies={currencies}
               value={fromCurrency}
-              onChange={setFromCurrency}
+              onChange={(value) => {
+                setFromCurrency(value);
+                setResults(null); // Clear results when fromCurrency changes
+              }}
               placeholder="Source currency"
             />
           </div>
@@ -230,14 +230,20 @@ export function MultiCurrencyConverter() {
             <h3 className="text-lg font-semibold text-primary">Conversion Results:</h3>
             <ScrollArea className="h-[150px] border rounded-md p-3 bg-secondary/30 shadow-inner">
               <ul className="space-y-2">
-                {Object.entries(results).map(([currencyCode, rate]) => (
-                  <li key={currencyCode} className="flex justify-between items-center p-2 bg-background rounded-md shadow-sm">
-                    <span className="font-medium text-muted-foreground">{currencyCode}:</span>
-                    <span className="font-semibold text-primary">
-                      {(parseFloat(amount) * rate).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </li>
-                ))}
+                {Object.entries(results).map(([currencyCode, rate]) => {
+                  const targetDetails = getCurrencyDetails(currencyCode);
+                  return (
+                    <li key={currencyCode} className="flex justify-between items-center p-2 bg-background rounded-md shadow-sm">
+                      <span className="font-medium text-muted-foreground">
+                        {targetDetails?.symbol && <span className="mr-1 opacity-80">{targetDetails.symbol}</span>}
+                        {currencyCode}:
+                      </span>
+                      <span className="font-semibold text-primary">
+                        {(parseFloat(amount) * rate).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             </ScrollArea>
           </div>
