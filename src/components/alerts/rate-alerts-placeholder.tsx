@@ -322,29 +322,3 @@ export function RateAlerts() {
     </div>
   );
 }
-
-// For RateAlertsPlaceholder, it used to be:
-// export function RateAlertsPlaceholder() { /* ... old placeholder code ... */ }
-// Now, it's replaced by the functional RateAlerts component above.
-// The page using it will import RateAlerts.
-// (No need to export RateAlertsPlaceholder anymore unless specifically asked to keep it)
-```></content>
-  </change>
-  <change>
-    <file>src/app/rate-alerts/page.tsx</file>
-    <description>Update import from RateAlertsPlaceholder to RateAlerts and use the new component.</description>
-    <content><![CDATA[
-import { RateAlerts } from '@/components/alerts/rate-alerts-placeholder'; // File name remains, component name changes
-
-export const metadata = {
-  title: 'Custom Rate Alerts', // Updated title
-};
-
-export default function RateAlertsPage() {
-  return (
-    <div className="container mx-auto py-8 px-4 md:px-6 lg:px-8">
-      <RateAlerts />
-    </div>
-  );
-}
-```
