@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { Label } from "@/components/ui/label"; // Added import for Label
 import { Wallet, PieChart, Link2, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
