@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck, Coins, Edit3, XCircle, TrendingUp, Loader2, University, Landmark } from "lucide-react";
+import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck, Coins, Edit3, XCircle, TrendingUp, Loader2, University, Landmark, LogIn, LogOut } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState, useCallback } from "react";
 import { useCurrencies } from "@/hooks/use-currencies";
@@ -17,6 +17,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import ExpenseAnalytics from "./expense-analytics";
 import { useToast } from "@/hooks/use-toast";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useRouter, useSearchParams } from 'next/navigation';
 
 
 // Sample expense data for the chart
@@ -100,6 +101,59 @@ export function PersonalFinancePlaceholder() {
   const [convertedSavedAmountDisplay, setConvertedSavedAmountDisplay] = useState<number | null>(null);
   const [savingsFxLoading, setSavingsFxLoading] = useState(false);
   const [isEditingGoal, setIsEditingGoal] = useState(true);
+
+  // Simulated Google Login State
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [simulatedIsLoggedIn, setSimulatedIsLoggedIn] = useState(false);
+  const [simulatedUserName, setSimulatedUserName] = useState<string | null>(null);
+
+
+  const SIM_REDIRECT_URI_BASE = "/personal-finance";
+
+
+  const handleSimulateGoogleLogin = () => {
+    let redirectUri = SIM_REDIRECT_URI_BASE;
+    if (typeof window !== 'undefined') {
+        redirectUri = `${window.location.origin}${SIM_REDIRECT_URI_BASE}`;
+    }
+
+    const params = new URLSearchParams({
+      client_id: "SIMULATED_GOOGLE_CLIENT_ID", // Dummy
+      redirect_uri: redirectUri,
+      response_type: "code", // a real flow would return a code
+      scope: "profile email",
+      state: "simulated_state_token",
+      // --- Simulation specific params ---
+      simulated_auth_callback: "true",
+      simulated_user_name: "Demo User",
+      simulated_user_email: "demo.user@example.com",
+    });
+    // In a real scenario, this would be a Google auth URL.
+    // For simulation, we'll just redirect back to our page with parameters as if Google did.
+    router.push(`${SIM_REDIRECT_URI_BASE}?${params.toString()}`);
+  };
+
+  const handleSimulateLogout = () => {
+    setSimulatedIsLoggedIn(false);
+    setSimulatedUserName(null);
+    router.push(SIM_REDIRECT_URI_BASE, { scroll: false }); // Clear query params
+    toast({ title: "Logged Out (Simulated)", description: "You have been logged out." });
+  };
+
+  useEffect(() => {
+    const isAuthCallback = searchParams.get('simulated_auth_callback');
+    const userName = searchParams.get('simulated_user_name');
+
+    if (isAuthCallback === 'true' && userName) {
+      setSimulatedIsLoggedIn(true);
+      setSimulatedUserName(userName);
+      toast({ title: "Logged In (Simulated)", description: `Welcome, ${userName}!` });
+      // To prevent re-triggering on refresh if params stay, ideally clear them or use localStorage for persistence
+      // For this simulation, keeping params shows the effect for the current "session".
+      // A robust solution would use router.replace to clean URL after processing or localStorage.
+    }
+  }, [searchParams, toast, router]);
 
 
   const handleSetGoal = async () => {
@@ -297,30 +351,6 @@ export function PersonalFinancePlaceholder() {
       details: "Tech: Recharts. Store categorized expenses by currency, display charts.",
       implemented: true,
       isChart: true,
-    },
-    {
-      title: "🏦 Bank Sync & Transaction Import",
-      description: "Connect bank accounts for seamless transaction imports (demonstration).",
-      icon: <University size={20} className="text-accent mr-2" />,
-      details: "Tech: Plaid/Salt Edge (Simulated APIs). Securely fetch and map transactions.",
-      implemented: true,
-      content: (
-        <div className="space-y-3 pt-2 border-t mt-2">
-          <Button variant="outline" size="sm" className="w-full text-xs" disabled>
-            <Landmark size={14} className="mr-1.5"/> Connect Bank Account (Illustrative)
-          </Button>
-          <div className="mt-2">
-            <p className="text-xs text-muted-foreground mb-1">Connected Accounts (Demo):</p>
-            <ul className="text-xs space-y-1">
-              <li className="p-1.5 bg-muted/50 rounded-sm">Demo Bank - Checking (...5678)</li>
-              <li className="p-1.5 bg-muted/50 rounded-sm">FinTech Card - Credit (...1234)</li>
-            </ul>
-          </div>
-          <p className="text-xs text-muted-foreground/70 italic pt-1">
-            (This is a visual placeholder. No real bank connections are made.)
-          </p>
-        </div>
-      )
     },
     {
       title: "Smart Alerts",
@@ -527,14 +557,26 @@ export function PersonalFinancePlaceholder() {
       implemented: true,
       content: (
         <div className="space-y-3 pt-2 border-t mt-2">
-           <Button variant="outline" size="sm" className="w-full text-xs" disabled>
-            Simulate Google Login
-          </Button>
+          {simulatedIsLoggedIn && simulatedUserName ? (
+            <div className="text-center space-y-2 p-3 bg-green-100/50 dark:bg-green-900/30 rounded-md border border-green-500/30">
+              <CheckCircle size={20} className="mx-auto text-green-600 dark:text-green-400" />
+              <p className="text-sm font-medium text-green-700 dark:text-green-300">
+                Logged in as: {simulatedUserName}
+              </p>
+              <Button onClick={handleSimulateLogout} variant="outline" size="sm" className="w-full text-xs">
+                <LogOut size={14} className="mr-1.5"/> Simulate Logout
+              </Button>
+            </div>
+          ) : (
+            <Button onClick={handleSimulateGoogleLogin} variant="outline" size="sm" className="w-full text-xs bg-blue-500 hover:bg-blue-600 text-white dark:bg-blue-600 dark:hover:bg-blue-700">
+              <LogIn size={14} className="mr-1.5"/> Simulate Google Login
+            </Button>
+          )}
           <p className="text-xs text-muted-foreground">
             User authentication and secure data transmission are handled by the backend (demonstrative examples).
           </p>
           <p className="text-xs text-muted-foreground/70 italic pt-1">
-            (Security features are primarily backend concerns, shown here for completeness.)
+            (This is a frontend simulation of an OAuth 2.0 login flow. No real Google authentication occurs.)
           </p>
         </div>
       )
@@ -690,10 +732,9 @@ export function PersonalFinancePlaceholder() {
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Budget Tracking & FX Implemented</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Expense Analytics Chart Implemented</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Smart Alerts UI & Logic (In-App & Email Config) Added</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Bank Sync & Transaction Import (Illustrative UI)</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Transaction Categorization (Illustrative UI)</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Savings Goals (UI Implemented with Local State)</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Security & Data Privacy Measures (Illustrative UI)</li>
+            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Security & Data Privacy Measures (Illustrative UI with Simulated Login)</li>
             <li className="flex items-center text-muted-foreground/50"><Lock size={16} className="mr-2"/> Beta Launch</li>
             </ul>
             <Progress value={100} className="mt-3 h-2 [&>div]:bg-accent" />
@@ -705,3 +746,6 @@ export function PersonalFinancePlaceholder() {
     </section>
   );
 }
+
+
+    
