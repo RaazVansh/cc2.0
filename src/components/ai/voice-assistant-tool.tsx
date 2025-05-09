@@ -70,9 +70,9 @@ export function VoiceAssistantTool() {
       case 'navigateToHistoricalChart':
         const { fromCurrency: hcFrom, toCurrency: hcTo } = response.parameters;
         if (hcFrom && hcTo) {
-          router.push(`/?from=${hcFrom}&to=${hcTo}#historical-chart`); // Simplified, ideally page supports direct linking
+          router.push(`/?from=${hcFrom}&to=${hcTo}#historical-chart`); 
         } else {
-          router.push('/'); // Fallback to home if params missing, or navigate to a generic chart page
+          router.push('/'); 
         }
         break;
       case 'navigateToRatePrediction':
@@ -91,27 +91,23 @@ export function VoiceAssistantTool() {
         router.push('/geo-suggestions');
         break;
       case 'error':
-        // Do nothing here, error is already shown by aiResponse.spokenResponse in dialog
+        // Error is shown in dialog
         break;
       default:
         toast({ title: "Unknown Action", description: `The AI suggested an action I don't know: ${response.action}`, variant: "default"});
         break;
     }
-    // Consider closing the dialog automatically after a delay for non-error actions
-    // if (response.action !== 'error') {
-    //   setTimeout(() => setShowDialog(false), 4000);
-    // }
   }, [router, toast]);
   
   const handleProcessCommand = useCallback(async (command: string) => {
     if (!command.trim()) {
-      setShowDialog(false); // Close dialog if command is empty
+      setShowDialog(false); 
       return;
     }
 
     setIsProcessing(true);
     setAiResponse(null);
-    setShowDialog(true); // Open dialog for processing
+    setShowDialog(true); 
     try {
       const response = await aiVoiceAssistant({ voiceCommand: command });
       setAiResponse(response);
@@ -132,7 +128,6 @@ export function VoiceAssistantTool() {
         variant: "destructive",
       });
       setAiResponse({ action: "error", parameters: {}, spokenResponse: `Sorry, I encountered an error processing your command. ${errorMessage}` });
-      // Ensure dialog remains open to show this error
       setShowDialog(true);
     } finally {
       setIsProcessing(false);
@@ -140,7 +135,6 @@ export function VoiceAssistantTool() {
   }, [toast, handleAIAction]); 
 
   useEffect(() => {
-    // Process when listening stops and transcript is available, and we are not already processing
     if (transcript && !isListening && !isProcessing) { 
       handleProcessCommand(transcript);
     }
@@ -161,11 +155,10 @@ export function VoiceAssistantTool() {
 
     if (isListening) {
       stopListening();
-      // Processing will be triggered by useEffect on transcript change if transcript is not empty
     } else {
-      setTranscript(''); // Clear previous transcript
-      setAiResponse(null); // Clear previous AI response
-      setShowDialog(true); // Open dialog when starting to listen
+      // setTranscript(''); // This was the problematic line, removed as useSpeechRecognition handles it.
+      setAiResponse(null); 
+      setShowDialog(true); 
       startListening();
     }
   };
@@ -183,7 +176,7 @@ export function VoiceAssistantTool() {
     if (permissionStatus === 'unavailable') {
       return <p className="text-destructive"><AlertTriangle className="inline mr-2 h-5 w-5" />Microphone is unavailable or speech recognition service failed.</p>;
     }
-    if (speechError && !(aiResponse?.action === 'error')) { // Show speechError if not already handled by aiResponse
+    if (speechError && !(aiResponse?.action === 'error')) { 
         return <p className="text-destructive"><AlertTriangle className="inline mr-2 h-5 w-5" />{speechError}</p>;
     }
 
@@ -220,7 +213,6 @@ export function VoiceAssistantTool() {
         </div>
       );
     }
-    // Default state in dialog before listening starts or after an error that clears aiResponse
     return (
         <div className="text-center space-y-3">
             <Mic className="h-12 w-12 mx-auto text-muted-foreground" />
@@ -251,8 +243,6 @@ export function VoiceAssistantTool() {
           if (!isOpen) { 
               if (isListening) stopListening();
               setIsProcessing(false);
-              // setAiResponse(null); // Optionally clear AI response when dialog is manually closed
-              // setTranscript(''); // Optionally clear transcript
           }
       }}>
         <DialogContent className="sm:max-w-md">
@@ -270,7 +260,6 @@ export function VoiceAssistantTool() {
           </div>
 
           <DialogFooter className="sm:justify-center">
-            {/* Close button is always available if dialog is open */}
             <Button type="button" variant="outline" onClick={() => {
                 if (isListening) stopListening();
                 setIsProcessing(false);
@@ -279,7 +268,6 @@ export function VoiceAssistantTool() {
                 {isListening || isProcessing ? "Cancel" : "Close"}
             </Button>
             
-            {/* Show main mic button only if supported and permission granted and not currently active (listening/processing) and no critical error shown */}
             { !isListening && !isProcessing && isSupported && permissionStatus === 'granted' && !(aiResponse?.action === 'error' && (aiResponse.spokenResponse.includes('not supported') || aiResponse.spokenResponse.includes('denied') || aiResponse.spokenResponse.includes('unavailable'))) && !speechError && (
                  <Button 
                     type="button" 
