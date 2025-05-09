@@ -1,4 +1,4 @@
-// @ts-nocheck
+
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -38,18 +38,18 @@ const sampleCategorizationTransactions = [
 ];
 
 // Simplified categorization logic for illustration
-const keywordRules = {
+const keywordRules: { [key: string]: string[] } = {
   Food: ["mcdonald", "burger", "restaurant", "cafe", "starbucks"],
   Transport: ["uber", "lyft", "taxi", "bus", "train", "shell gas"],
   Shopping: ["amazon", "walmart", "ebay", "flipkart"],
   Entertainment: ["netflix", "spotify", "movie", "cinema", "games"],
   Utilities: ["electricity", "gas bill", "internet", "water"],
 };
-const userRules = {
+const userRules: { [key: string]: string } = {
   "Spotify Premium": "Entertainment",
   "Shell Gas": "Transport",
 };
-const fxRatesStatic = { USD: 1, EUR: 1.1, INR: 0.012, GBP: 1.25 };
+const fxRatesStatic: { [key: string]: number } = { USD: 1, EUR: 1.1, INR: 0.012, GBP: 1.25 };
 
 function getCategoryIllustrative(description: string) {
   const lowerDesc = description.toLowerCase();
@@ -92,7 +92,7 @@ export function PersonalFinancePlaceholder() {
           ...txn,
           category,
           normalizedAmount,
-          normalizedCurrency: "USD",
+          normalizedCurrency: "USD", // Assuming USD is the normalization target
         };
       });
       setCategorizedTransactions(categorized);
@@ -249,7 +249,7 @@ export function PersonalFinancePlaceholder() {
       description: "Automatically categorize transactions, aware of currency differences.",
       icon: <ReceiptText size={20} className="text-accent mr-2" />,
       details: "Tech: Regex/keyword detection or ML services. Store user-specific rules.",
-      implemented: true,
+      implemented: true, // Set to true as per previous step, assuming UI for illustrative categorization is present
       content: (
         <div className="space-y-3 pt-2 border-t mt-2">
           <Button onClick={handleIllustrativeCategorize} disabled={categorizingLoading} size="sm" className="w-full sm:w-auto text-xs">
@@ -406,7 +406,7 @@ export function PersonalFinancePlaceholder() {
 
       <Card className="bg-secondary/30 p-6 rounded-xl shadow-inner mb-8 border border-secondary">
         <CardHeader className="p-0 pb-4 items-center text-center">
-            <FileSpreadsheet className="h-10 w-10 text-primary mx-auto mb-3" /> {/* Changed icon for variety */}
+            <FileSpreadsheet className="h-10 w-10 text-primary mx-auto mb-3" />
             <CardTitle className="text-2xl text-primary">🚀 More Integrations Planned!</CardTitle>
         </CardHeader>
         <CardContent className="p-0 text-center">
