@@ -1,11 +1,10 @@
-
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { Wallet } from "lucide-react"; // Added Wallet icon for consistency
+import { Wallet, PieChart, Link2, Bell, ReceiptText, Target } from "lucide-react"; // Added ReceiptText, Target
 
 export function PersonalFinancePlaceholder() {
   return (
@@ -19,37 +18,53 @@ export function PersonalFinancePlaceholder() {
         </p>
       </header>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         <Card className="shadow-md hover:shadow-lg transition-shadow duration-200">
           <CardHeader>
-            <CardTitle className="text-xl text-primary">💰 Budget Tracking</CardTitle>
+            <CardTitle className="text-xl text-primary flex items-center gap-2"><Wallet size={24}/> Budget Tracking</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground">Set and track budgets for multiple currencies with real-time FX rates.</p>
+            <p className="text-sm text-muted-foreground">Set and track budgets for multiple currencies with real-time FX rates.</p>
           </CardContent>
         </Card>
         <Card className="shadow-md hover:shadow-lg transition-shadow duration-200">
           <CardHeader>
-            <CardTitle className="text-xl text-primary">📈 Expense Analytics</CardTitle>
+            <CardTitle className="text-xl text-primary flex items-center gap-2"><PieChart size={24}/> Expense Analytics</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground">Visualize where your money goes — in any currency.</p>
+            <p className="text-sm text-muted-foreground">Visualize where your money goes — in any currency.</p>
           </CardContent>
         </Card>
         <Card className="shadow-md hover:shadow-lg transition-shadow duration-200">
           <CardHeader>
-            <CardTitle className="text-xl text-primary">🔄 Bank Sync</CardTitle>
+            <CardTitle className="text-xl text-primary flex items-center gap-2"><Link2 size={24}/> Bank Sync</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground">Connect your bank accounts for seamless transaction imports.</p>
+            <p className="text-sm text-muted-foreground">Connect your bank accounts for seamless transaction imports.</p>
           </CardContent>
         </Card>
         <Card className="shadow-md hover:shadow-lg transition-shadow duration-200">
           <CardHeader>
-            <CardTitle className="text-xl text-primary">🛎️ Smart Alerts</CardTitle>
+            <CardTitle className="text-xl text-primary flex items-center gap-2"><Bell size={24}/> Smart Alerts</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground">Get notified about unusual spending or currency spikes.</p>
+            <p className="text-sm text-muted-foreground">Get notified about unusual spending or currency spikes.</p>
+          </CardContent>
+        </Card>
+        <Card className="shadow-md hover:shadow-lg transition-shadow duration-200">
+          <CardHeader>
+            <CardTitle className="text-xl text-primary flex items-center gap-2"><ReceiptText size={24}/> Transaction Categorization</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">Automatically categorize transactions, aware of currency differences.</p>
+          </CardContent>
+        </Card>
+        <Card className="shadow-md hover:shadow-lg transition-shadow duration-200">
+          <CardHeader>
+            <CardTitle className="text-xl text-primary flex items-center gap-2"><Target size={24}/> Savings Goals</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">Set and track monthly savings goals with FX adjustments.</p>
           </CardContent>
         </Card>
       </div>
