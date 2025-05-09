@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -14,7 +13,7 @@ import { useCurrencies } from "@/hooks/use-currencies";
 import { getLatestRates } from "@/lib/frankfurter";
 import { CurrencySelector } from "@/components/currency/currency-selector";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import ExpenseAnalytics from "./expense-analytics"; 
+import ExpenseAnalytics from "./expense-analytics";
 import { useToast } from "@/hooks/use-toast";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -168,7 +167,7 @@ export function PersonalFinancePlaceholder() {
       icon: <PieChart size={20} className="text-accent mr-2" />,
       details: "Tech: Recharts. Store categorized expenses by currency, display charts.",
       implemented: true,
-      isChart: true, 
+      isChart: true,
     },
     {
       title: "Smart Alerts",
@@ -190,7 +189,7 @@ export function PersonalFinancePlaceholder() {
             </Label>
             <Input id="currencySpikeAlert" type="number" placeholder="e.g., 5" className="text-sm mt-1" />
           </div>
-          
+
           <div className="pt-1">
             <h4 className="text-xs font-medium text-muted-foreground mb-1">In-App Notification Methods:</h4>
             <div className="flex items-center space-x-2">
@@ -249,7 +248,7 @@ export function PersonalFinancePlaceholder() {
       description: "Automatically categorize transactions, aware of currency differences.",
       icon: <ReceiptText size={20} className="text-accent mr-2" />,
       details: "Tech: Regex/keyword detection or ML services. Store user-specific rules.",
-      implemented: true, // Set to true as per previous step, assuming UI for illustrative categorization is present
+      implemented: true,
       content: (
         <div className="space-y-3 pt-2 border-t mt-2">
           <Button onClick={handleIllustrativeCategorize} disabled={categorizingLoading} size="sm" className="w-full sm:w-auto text-xs">
@@ -296,7 +295,7 @@ export function PersonalFinancePlaceholder() {
       title: "Security",
       description: "Robust security measures to protect your financial data.",
       icon: <Lock size={20} className="text-accent mr-2" />,
-      details: "Tech: OAuth 2.0, JWT, HTTPS, input sanitization. Ensuring data privacy and security.",
+      details: "Tech: Google OAuth 2.0 for authentication, JWT for session management, HTTPS, input sanitization. React-based frontend components will handle the login flow. Ensuring data privacy and security.",
       implemented: false,
     }
   ];
@@ -380,22 +379,22 @@ export function PersonalFinancePlaceholder() {
             ) : (
               <CardContent className="flex-grow space-y-3">
                 <p className="text-sm text-muted-foreground">{feature.description}</p>
-                
+
                 {feature.implemented && feature.content && feature.content}
-                
+
                 {!feature.implemented && (
                      <div className="p-3 bg-muted/50 rounded-md text-center text-sm text-muted-foreground italic">
                         <Construction size={18} className="inline-block mr-2 text-primary" /> Feature under development.
                     </div>
                 )}
-                
+
                 <p className="text-xs text-muted-foreground/70 italic pt-1 border-t border-dashed mt-2">{feature.details}</p>
               </CardContent>
             )}
           </Card>
         ))}
       </div>
-      
+
       <div className="mt-6 mb-8 p-4 bg-accent/10 rounded-lg border border-accent/30 text-center">
         <h4 className="text-lg font-semibold text-accent mb-2">User Benefits</h4>
         <p className="text-sm italic text-accent-foreground/90">
@@ -440,7 +439,7 @@ export function PersonalFinancePlaceholder() {
             <li className="flex items-center"><AlertCircle size={16} className="mr-2 text-yellow-500"/> Security & Authentication Setup (Conceptual)</li>
             <li className="flex items-center text-muted-foreground/50"><Lock size={16} className="mr-2"/> Beta Launch</li>
             </ul>
-            <Progress value={75} className="mt-3 h-2 [&>div]:bg-accent" /> 
+            <Progress value={75} className="mt-3 h-2 [&>div]:bg-accent" />
              <p className="text-xs text-muted-foreground text-center pt-2">
                 (Progress is illustrative.)
             </p>
@@ -449,3 +448,4 @@ export function PersonalFinancePlaceholder() {
     </section>
   );
 }
+
