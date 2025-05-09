@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -103,8 +104,10 @@ export function MultiCurrencyConverter() {
         const updatedTargets = targetCurrencies.filter(tc => currencies.find(c => c.code === tc));
         if (updatedTargets.length === 0 && currencies.length > 1) {
             setTargetCurrencies([currencies[1]?.code || '']);
-        } else {
+        } else if (updatedTargets.length > 0) { // Ensure targetCurrencies is not empty before setting
             setTargetCurrencies(updatedTargets);
+        } else if (currencies.length > 0 && fromCurrency !== currencies[0]?.code) { // if only one currency and it's not the fromCurrency
+             setTargetCurrencies([currencies[0]?.code]);
         }
     }
   }, [currencies, fromCurrency]); // Only run when currencies load or fromCurrency changes its validity
