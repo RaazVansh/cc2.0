@@ -74,7 +74,6 @@ interface SavingsGoal {
     savedCurrency: string;
 }
 
-// This will point to your Next.js API route that initiates Google OAuth
 const GOOGLE_AUTH_URL = '/api/auth/google'; 
 
 export function PersonalFinancePlaceholder() {
@@ -113,7 +112,6 @@ export function PersonalFinancePlaceholder() {
 
 
   useEffect(() => {
-    // Check for token in localStorage on initial load
     const storedToken = localStorage.getItem('jwtToken');
     const storedUserName = localStorage.getItem('userName');
     if (storedToken && storedUserName) {
@@ -121,9 +119,9 @@ export function PersonalFinancePlaceholder() {
       setUserName(storedUserName);
     }
 
-    // Check for token in URL (after redirect from backend)
     const tokenFromUrl = searchParams.get('token');
     const userNameFromUrl = searchParams.get('userName'); 
+    const errorFromUrl = searchParams.get('error');
 
     if (tokenFromUrl) {
       localStorage.setItem('jwtToken', tokenFromUrl);
@@ -132,19 +130,25 @@ export function PersonalFinancePlaceholder() {
         localStorage.setItem('userName', userNameFromUrl);
         setUserName(userNameFromUrl);
       } else {
-        // If userName is not in URL, you might need another way to fetch it or decode from JWT
-        const decodedUserName = "User"; // Placeholder
+        const decodedUserName = "User"; 
         localStorage.setItem('userName', decodedUserName);
         setUserName(decodedUserName);
       }
       toast({ title: "Logged In Successfully!", description: `Welcome, ${userNameFromUrl || "User"}!` });
-      router.replace('/personal-finance', { scroll: false }); // Clean URL
+      router.replace('/personal-finance', { scroll: false }); 
+    } else if (errorFromUrl) {
+        let friendlyMessage = "Login failed. Please try again.";
+        if (errorFromUrl === 'GoogleAuthFailed') friendlyMessage = "Google Authentication Failed. Please check your connection or try again later.";
+        if (errorFromUrl === 'MissingUserInfo') friendlyMessage = "Could not retrieve all user information from Google.";
+        if (errorFromUrl === 'GoogleCallbackError') friendlyMessage = "An error occurred during the Google login process.";
+        
+        toast({ title: "Login Error", description: friendlyMessage, variant: "destructive"});
+        router.replace('/personal-finance', { scroll: false }); // Clean URL
     }
   }, [searchParams, router, toast]);
 
 
   const handleGoogleLogin = () => {
-    // Redirect to your Next.js API route that initiates Google OAuth
     window.location.href = GOOGLE_AUTH_URL;
   };
 
@@ -575,7 +579,12 @@ export function PersonalFinancePlaceholder() {
               </Button>
             </div>
           ) : (
-            <Button onClick={handleGoogleLogin} variant="outline" size="sm" className="w-full text-xs bg-blue-500 hover:bg-blue-600 text-white dark:bg-blue-600 dark:hover:bg-blue-700">
+             <Button 
+                onClick={handleGoogleLogin} 
+                variant="default" 
+                size="sm" 
+                className="w-full text-xs text-primary-foreground"
+            >
               <LogIn size={14} className="mr-1.5"/> Login with Google
             </Button>
           )}
@@ -657,10 +666,10 @@ export function PersonalFinancePlaceholder() {
                 style={{objectFit: "cover"}}
                 className="brightness-75"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex flex-col items-center justify-end p-6">
-                <Wallet className="h-16 w-16 text-accent mb-2 drop-shadow-lg" />
-                <h2 className="text-4xl font-bold text-white drop-shadow-md mb-1">Personal Finance Hub</h2>
-                <p className="text-lg text-gray-200 drop-shadow-sm max-w-2xl">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/20 to-transparent flex flex-col items-center justify-end p-4 md:p-6">
+                <Wallet className="h-12 w-12 md:h-16 md:w-16 text-accent mb-2 drop-shadow-lg" />
+                <h2 className="text-3xl md:text-4xl font-bold text-white drop-shadow-md mb-1">Personal Finance Hub</h2>
+                <p className="text-md md:text-lg text-gray-200 drop-shadow-sm max-w-2xl">
                 Track your spending and savings across different currencies. Easily monitor multi-currency transactions and get better insights into your global finances — all in one place.
                 </p>
             </div>
@@ -671,17 +680,20 @@ export function PersonalFinancePlaceholder() {
         {features.map((feature) => (
           <Card key={feature.title} className={`shadow-md hover:shadow-lg transition-shadow duration-200 flex flex-col ${feature.implemented ? 'border-accent/50' : 'border-border'}`}>
             {!feature.isChart && (
-              <CardHeader>
-                <CardTitle className="text-xl text-primary flex items-center">
-                  {feature.icon} {feature.title}
-                  {feature.implemented ? <CheckCircle size={18} className="text-green-500 ml-auto" /> : <Construction size={18} className="text-yellow-500 ml-auto" />}
+              <CardHeader className="pb-3 bg-card/50 dark:bg-card/20">
+                <CardTitle className="text-lg font-semibold text-primary flex items-center">
+                  {React.cloneElement(feature.icon, { size: 22, className: "text-accent mr-3 flex-shrink-0" })} 
+                  {feature.title}
+                  <div className="ml-auto pl-2">
+                    {feature.implemented ? <CheckCircle size={18} className="text-green-500" /> : <Construction size={18} className="text-yellow-500" />}
+                  </div>
                 </CardTitle>
               </CardHeader>
             )}
             {feature.isChart ? (
                  <ExpenseAnalytics expenses={sampleExpenses} baseCurrency={baseCurrency} />
             ) : (
-              <CardContent className="flex-grow space-y-3">
+              <CardContent className="flex-grow space-y-3 pt-3 p-4">
                 <p className="text-sm text-muted-foreground">{feature.description}</p>
 
                 {feature.implemented && feature.content && feature.content}
@@ -693,16 +705,16 @@ export function PersonalFinancePlaceholder() {
                     </div>
                 )}
 
-                <p className="text-xs text-muted-foreground/70 italic pt-1 border-t border-dashed mt-2">{feature.details}</p>
+                <p className="text-xs text-muted-foreground/70 italic pt-2 border-t border-dashed mt-3">{feature.details}</p>
               </CardContent>
             )}
           </Card>
         ))}
       </div>
 
-      <div className="mt-6 mb-8 p-4 bg-accent/10 rounded-lg border border-accent/30 text-center">
-        <h4 className="text-lg font-semibold text-accent mb-2">User Benefits</h4>
-        <p className="text-sm italic text-accent-foreground/90">
+      <div className="mt-6 mb-8 p-6 bg-accent/10 rounded-lg border border-accent/30 text-center">
+        <h4 className="text-xl font-semibold text-accent mb-2">User Benefits</h4>
+        <p className="text-md italic text-accent-foreground/90 max-w-prose mx-auto">
           “Never worry about exchange rates again. Track your USD spending in Japan or your EUR savings in India with real-time FX-adjusted insights.”
         </p>
       </div>
