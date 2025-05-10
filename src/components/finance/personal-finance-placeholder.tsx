@@ -1,14 +1,13 @@
-
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { Label } from "@/components/ui/label";
+import { Label } from "@/components/ui/label"; // Ensure Label is imported if used directly, but shadcn/ui FormLabel is preferred within Form
 import { Checkbox } from "@/components/ui/checkbox";
 import { Wallet, PieChart, Bell, ReceiptText, Target, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck, Coins, Edit3, XCircle, TrendingUp, Loader2, LogIn, LogOut, ExternalLink, Construction } from "lucide-react";
-import Image from "next/image";
+import Image from 'next/image';
 import { useEffect, useState, useCallback } from "react";
 import { useCurrencies } from "@/hooks/use-currencies";
 import { getLatestRates } from "@/lib/frankfurter";
@@ -18,8 +17,8 @@ import ExpenseAnalytics from "./expense-analytics";
 import { useToast } from "@/hooks/use-toast";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"; // Added for form structure
-import { useForm } from "react-hook-form"; // For form handling if needed, or just for structure
+import { Form, FormControl, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useForm } from "react-hook-form";
 
 
 // Sample expense data for the chart
@@ -112,17 +111,23 @@ export function PersonalFinancePlaceholder() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
 
+  // Initialize a form instance for react-hook-form context
+  const form = useForm<any>(); // Using 'any' as these are not full forms with validation schemas yet
 
   useEffect(() => {
     const storedToken = localStorage.getItem('jwtToken');
     const storedUserName = localStorage.getItem('userName');
+    const storedUserEmail = localStorage.getItem('userEmail'); // Assuming you might store this too
+
     if (storedToken && storedUserName) {
       setIsLoggedIn(true);
       setUserName(storedUserName);
+      if (storedUserEmail) setEmailForAlerts(storedUserEmail); // Pre-fill email if available
     }
 
     const tokenFromUrl = searchParams.get('token');
-    const userNameFromUrl = searchParams.get('userName'); 
+    const userNameFromUrl = searchParams.get('userName');
+    const userEmailFromUrl = searchParams.get('userEmail');
     const errorFromUrl = searchParams.get('error');
 
     if (tokenFromUrl) {
@@ -136,6 +141,11 @@ export function PersonalFinancePlaceholder() {
         localStorage.setItem('userName', decodedUserName);
         setUserName(decodedUserName);
       }
+      if (userEmailFromUrl) {
+        localStorage.setItem('userEmail', userEmailFromUrl);
+        setEmailForAlerts(userEmailFromUrl);
+      }
+
       toast({ title: "Logged In Successfully!", description: `Welcome, ${userNameFromUrl || "User"}!`, variant: "default", action: <CheckCircle className="text-green-500" /> });
       router.replace('/personal-finance', { scroll: false }); 
     } else if (errorFromUrl) {
@@ -145,7 +155,7 @@ export function PersonalFinancePlaceholder() {
         if (errorFromUrl === 'GoogleCallbackError') friendlyMessage = "An error occurred during the Google login process.";
         
         toast({ title: "Login Error", description: friendlyMessage, variant: "destructive"});
-        router.replace('/personal-finance', { scroll: false }); // Clean URL
+        router.replace('/personal-finance', { scroll: false }); 
     }
   }, [searchParams, router, toast]);
 
@@ -157,8 +167,10 @@ export function PersonalFinancePlaceholder() {
   const handleLogout = () => {
     localStorage.removeItem('jwtToken');
     localStorage.removeItem('userName');
+    localStorage.removeItem('userEmail');
     setIsLoggedIn(false);
     setUserName(null);
+    // Do not reset emailForAlerts to allow users to set it even if not logged in
     router.replace('/personal-finance', { scroll: false }); 
     toast({ title: "Logged Out", description: "You have been logged out." });
   };
@@ -293,6 +305,7 @@ export function PersonalFinancePlaceholder() {
   };
 
   const handleSaveEmailPreferences = () => {
+    // Here you would typically send this data to your backend to save
     console.log("Saving email preferences:", {
       email: emailForAlerts,
       spendingAlerts: emailSpendingAlertsEnabled,
@@ -564,7 +577,7 @@ export function PersonalFinancePlaceholder() {
                 </div>
               ) : (
                 <>
-                  <Progress value={goalProgress} className="h-3 [&gt;div]:bg-accent mt-1.5" />
+                  <Progress value={goalProgress} className="h-3 [&>div]:bg-accent mt-1.5" />
                   <p className="text-xs text-right font-medium text-accent">{goalProgress.toFixed(1)}% Reached</p>
                 </>
               )}
@@ -610,7 +623,7 @@ export function PersonalFinancePlaceholder() {
             User authentication via Google OAuth 2.0. Secure data transmission (JWT &amp; HTTPS).
           </p>
            <p className="text-xs text-muted-foreground/70 italic pt-1">
-            (This feature uses real Google Login. Backend API routes handle OAuth flow and JWT creation.)
+            (Real Google Login via Next.js API routes. Backend handles OAuth flow and JWT.)
           </p>
         </div>
       )
@@ -677,126 +690,127 @@ export function PersonalFinancePlaceholder() {
 
 
   return (
-    <section className="p-4 md:p-6 bg-card rounded-2xl shadow-xl max-w-5xl mx-auto border">
-      <header className="text-center mb-10">
-        <div className="relative w-full h-56 md:h-72 mb-6 rounded-lg overflow-hidden shadow-lg group">
-            <Image
-                data-ai-hint="finance planning"
-                src="https://picsum.photos/seed/personalFinanceMain/1200/400"
-                alt="Personal Finance Integration Illustration"
-                fill
-                style={{objectFit: "cover"}}
-                className="brightness-75 group-hover:brightness-90 transition-all duration-500"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/30 to-transparent flex flex-col items-center justify-end p-6 md:p-8">
-                <Wallet className="h-14 w-14 md:h-20 md:w-20 text-accent mb-3 drop-shadow-lg" />
-                <h1 className="text-3xl md:text-5xl font-bold text-white drop-shadow-md mb-2">Personal Finance Hub</h1>
-                <p className="text-md md:text-xl text-gray-200 drop-shadow-sm max-w-3xl text-center">
-                Track your spending and savings across different currencies. Easily monitor multi-currency transactions and get better insights into your global finances — all in one place.
-                </p>
-            </div>
+    <Form {...form}>
+      <section className="p-4 md:p-6 bg-card rounded-2xl shadow-xl max-w-5xl mx-auto border">
+        <header className="text-center mb-10">
+          <div className="relative w-full h-56 md:h-72 mb-6 rounded-lg overflow-hidden shadow-lg group">
+              <Image
+                  data-ai-hint="finance planning"
+                  src="https://picsum.photos/seed/personalFinanceMain/1200/400"
+                  alt="Personal Finance Integration Illustration"
+                  fill
+                  style={{objectFit: "cover"}}
+                  className="brightness-75 group-hover:brightness-90 transition-all duration-500"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/30 to-transparent flex flex-col items-center justify-end p-6 md:p-8">
+                  <Wallet className="h-14 w-14 md:h-20 md:w-20 text-accent mb-3 drop-shadow-lg" />
+                  <h1 className="text-3xl md:text-5xl font-bold text-white drop-shadow-md mb-2">Personal Finance Hub</h1>
+                  <p className="text-md md:text-xl text-gray-200 drop-shadow-sm max-w-3xl text-center">
+                  Track your spending and savings across different currencies. Easily monitor multi-currency transactions and get better insights into your global finances — all in one place.
+                  </p>
+              </div>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+          {features.map((feature) => (
+            <Card key={feature.title} className={`shadow-lg hover:shadow-xl transition-shadow duration-300 flex flex-col ${feature.implemented ? 'border-accent/60 ring-1 ring-accent/30' : 'border-border/70'}`}>
+              {!feature.isChart && (
+                <CardHeader className="pb-3 bg-card/50 dark:bg-card/20 border-b">
+                  <CardTitle className="text-lg font-semibold text-primary flex items-center">
+                    <feature.icon size={22} className="text-accent mr-3 flex-shrink-0" />
+                    {feature.title}
+                    <div className="ml-auto pl-2">
+                      {feature.implemented ? <CheckCircle size={18} className="text-green-500" title="Implemented"/> : <Construction size={18} className="text-yellow-500" title="Under Development"/>}
+                    </div>
+                  </CardTitle>
+                </CardHeader>
+              )}
+              {feature.isChart ? (
+                  <ExpenseAnalytics expenses={sampleExpenses} baseCurrency={baseCurrency} />
+              ) : (
+                <CardContent className="flex-grow space-y-3 p-4">
+                  <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
+
+                  {feature.implemented && feature.content && (
+                      <div className="mt-3 pt-3 border-t border-dashed">
+                          {feature.content}
+                      </div>
+                  )}
+
+                  {!feature.implemented && (
+                      <div className="mt-3 p-3 bg-muted/50 rounded-md text-center text-sm text-muted-foreground italic border border-dashed">
+                          <Construction size={18} className="inline-block mr-2 text-primary" /> Feature under development.
+                          {feature.content && feature.content}
+                      </div>
+                  )}
+                </CardContent>
+              )}
+              {!feature.isChart && (
+                  <CardFooter className="p-3 text-xs text-muted-foreground/80 italic border-t bg-muted/20">
+                      {feature.details}
+                  </CardFooter>
+              )}
+            </Card>
+          ))}
         </div>
-      </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
-        {features.map((feature) => (
-          <Card key={feature.title} className={`shadow-lg hover:shadow-xl transition-shadow duration-300 flex flex-col ${feature.implemented ? 'border-accent/60 ring-1 ring-accent/30' : 'border-border/70'}`}>
-            {!feature.isChart && (
-              <CardHeader className="pb-3 bg-card/50 dark:bg-card/20 border-b">
-                <CardTitle className="text-lg font-semibold text-primary flex items-center">
-                  <feature.icon size={22} className="text-accent mr-3 flex-shrink-0" />
-                  {feature.title}
-                  <div className="ml-auto pl-2">
-                    {feature.implemented ? <CheckCircle size={18} className="text-green-500" title="Implemented"/> : <Construction size={18} className="text-yellow-500" title="Under Development"/>}
-                  </div>
-                </CardTitle>
-              </CardHeader>
-            )}
-            {feature.isChart ? (
-                 <ExpenseAnalytics expenses={sampleExpenses} baseCurrency={baseCurrency} />
-            ) : (
-              <CardContent className="flex-grow space-y-3 p-4">
-                <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
-
-                {feature.implemented && feature.content && (
-                    <div className="mt-3 pt-3 border-t border-dashed">
-                        {feature.content}
-                    </div>
-                )}
-
-                {!feature.implemented && (
-                     <div className="mt-3 p-3 bg-muted/50 rounded-md text-center text-sm text-muted-foreground italic border border-dashed">
-                        <Construction size={18} className="inline-block mr-2 text-primary" /> Feature under development.
-                        {feature.content && feature.content}
-                    </div>
-                )}
-              </CardContent>
-            )}
-             {!feature.isChart && (
-                 <CardFooter className="p-3 text-xs text-muted-foreground/80 italic border-t bg-muted/20">
-                    {feature.details}
-                 </CardFooter>
-             )}
-          </Card>
-        ))}
-      </div>
-
-      <Card className="mt-8 mb-10 p-6 bg-accent/10 rounded-lg border border-accent/30 text-center shadow-md">
-        <CardHeader className="p-0 mb-2">
-            <TrendingUp className="h-10 w-10 text-accent mx-auto mb-2" />
-            <CardTitle className="text-xl font-semibold text-accent">User Benefits</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-            <p className="text-md italic text-accent-foreground/90 max-w-prose mx-auto">
-            “Never worry about exchange rates again. Track your USD spending in Japan or your EUR savings in India with real-time FX-adjusted insights.”
-            </p>
-        </CardContent>
-      </Card>
+        <Card className="mt-8 mb-10 p-6 bg-accent/10 rounded-lg border border-accent/30 text-center shadow-md">
+          <CardHeader className="p-0 mb-2">
+              <TrendingUp className="h-10 w-10 text-accent mx-auto mb-2" />
+              <CardTitle className="text-xl font-semibold text-accent">User Benefits</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+              <p className="text-md italic text-accent-foreground/90 max-w-prose mx-auto">
+              “Never worry about exchange rates again. Track your USD spending in Japan or your EUR savings in India with real-time FX-adjusted insights.”
+              </p>
+          </CardContent>
+        </Card>
 
 
-      <Card className="bg-secondary/30 p-6 rounded-xl shadow-inner mb-10 border border-secondary">
-        <CardHeader className="p-0 pb-4 items-center text-center">
-            <FileSpreadsheet className="h-10 w-10 text-primary mx-auto mb-3" />
-            <CardTitle className="text-2xl text-primary">🚀 More Integrations Planned!</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0 text-center">
-            <p className="text-muted-foreground mb-4 max-w-md mx-auto">
-            We aim to connect with popular tools like Mint, YNAB, and PocketGuard.
-            Sign up for updates on new integrations!
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-            <Input type="email" placeholder="Enter your email for updates" className="flex-1 text-sm" aria-label="Email for updates"/>
-            <Button disabled className="bg-accent hover:bg-accent/90 text-accent-foreground">Notify Me</Button>
-            </div>
-             <p className="text-xs text-muted-foreground text-center pt-2">
-                (This form is a placeholder and not functional yet.)
-            </p>
-        </CardContent>
-      </Card>
+        <Card className="bg-secondary/30 p-6 rounded-xl shadow-inner mb-10 border border-secondary">
+          <CardHeader className="p-0 pb-4 items-center text-center">
+              <FileSpreadsheet className="h-10 w-10 text-primary mx-auto mb-3" />
+              <CardTitle className="text-2xl text-primary">🚀 More Integrations Planned!</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0 text-center">
+              <p className="text-muted-foreground mb-4 max-w-md mx-auto">
+              We aim to connect with popular tools like Mint, YNAB, and PocketGuard.
+              Sign up for updates on new integrations!
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+              <Input type="email" placeholder="Enter your email for updates" className="flex-1 text-sm" aria-label="Email for updates"/>
+              <Button disabled className="bg-accent hover:bg-accent/90 text-accent-foreground">Notify Me</Button>
+              </div>
+              <p className="text-xs text-muted-foreground text-center pt-2">
+                  (This form is a placeholder and not functional yet.)
+              </p>
+          </CardContent>
+        </Card>
 
-      <Card className="p-6 rounded-xl shadow-md border">
-        <CardHeader className="p-0 pb-3">
-            <CardTitle className="text-xl text-primary">🔧 Development Progress</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-            <ul className="text-sm text-muted-foreground space-y-1.5">
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Feature Planning &amp; Design</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Core API Integration Strategy (Frankfurter)</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Budget Tracking &amp; FX Implemented</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Expense Analytics Chart Implemented</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Smart Alerts UI &amp; Logic (In-App &amp; Email Config) Added</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Transaction Categorization (Illustrative UI)</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Savings Goals (UI Implemented with Local State)</li>
-            <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Security &amp; Data Privacy Measures (Real Google Login Initiated)</li>
-            <li className="flex items-center text-yellow-600"><Construction size={16} className="mr-2"/> Beta Launch (Pending)</li>
-            </ul>
-            <Progress value={88} className="mt-4 h-2.5 [&gt;div]:bg-gradient-to-r [&gt;div]:from-primary [&gt;div]:to-accent" />
-             <p className="text-xs text-muted-foreground text-center pt-2">
-                (All core features prototyped. Beta launch pending further development and testing.)
-            </p>
-        </CardContent>
-      </Card>
-    </section>
+        <Card className="p-6 rounded-xl shadow-md border">
+          <CardHeader className="p-0 pb-3">
+              <CardTitle className="text-xl text-primary">🔧 Development Progress</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+              <ul className="text-sm text-muted-foreground space-y-1.5">
+              <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Feature Planning &amp; Design</li>
+              <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Core API Integration Strategy (Frankfurter)</li>
+              <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Budget Tracking &amp; FX Implemented</li>
+              <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Expense Analytics Chart Implemented</li>
+              <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Smart Alerts UI &amp; Logic (In-App &amp; Email Config) Added</li>
+              <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Transaction Categorization (Illustrative UI)</li>
+              <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Savings Goals (UI Implemented with Local State)</li>
+              <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Security &amp; Data Privacy Measures (Real Google Login Initiated)</li>
+              <li className="flex items-center text-yellow-600"><Construction size={16} className="mr-2"/> Beta Launch (Pending)</li>
+              </ul>
+              <Progress value={88} className="mt-4 h-2.5 [&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:to-accent" />
+              <p className="text-xs text-muted-foreground text-center pt-2">
+                  (All core features prototyped. Beta launch pending further development and testing.)
+              </p>
+          </CardContent>
+        </Card>
+      </section>
+    </Form>
   );
 }
-
