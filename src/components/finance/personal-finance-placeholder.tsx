@@ -1,13 +1,13 @@
 
 'use client';
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Wallet, PieChart, Bell, ReceiptText, Target, Construction, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck, Coins, Edit3, XCircle, TrendingUp, Loader2, LogIn, LogOut, ExternalLink } from "lucide-react";
+import { Wallet, PieChart, Bell, ReceiptText, Target, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck, Coins, Edit3, XCircle, TrendingUp, Loader2, LogIn, LogOut, ExternalLink, Construction } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState, useCallback } from "react";
 import { useCurrencies } from "@/hooks/use-currencies";
@@ -18,6 +18,8 @@ import ExpenseAnalytics from "./expense-analytics";
 import { useToast } from "@/hooks/use-toast";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useRouter, useSearchParams } from 'next/navigation';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"; // Added for form structure
+import { useForm } from "react-hook-form"; // For form handling if needed, or just for structure
 
 
 // Sample expense data for the chart
@@ -134,7 +136,7 @@ export function PersonalFinancePlaceholder() {
         localStorage.setItem('userName', decodedUserName);
         setUserName(decodedUserName);
       }
-      toast({ title: "Logged In Successfully!", description: `Welcome, ${userNameFromUrl || "User"}!` });
+      toast({ title: "Logged In Successfully!", description: `Welcome, ${userNameFromUrl || "User"}!`, variant: "default", action: <CheckCircle className="text-green-500" /> });
       router.replace('/personal-finance', { scroll: false }); 
     } else if (errorFromUrl) {
         let friendlyMessage = "Login failed. Please try again.";
@@ -193,7 +195,7 @@ export function PersonalFinancePlaceholder() {
     };
     setActiveGoal(newGoal);
     setIsEditingGoal(false);
-    toast({ title: "Savings Goal Set!", description: `Tracking "${newGoal.name}".` });
+    toast({ title: "Savings Goal Set!", description: `Tracking "${newGoal.name}".`, variant: "default", action: <CheckCircle className="text-green-500"/> });
   };
 
   const calculateAndUpdateProgress = useCallback(async () => {
@@ -299,6 +301,7 @@ export function PersonalFinancePlaceholder() {
     toast({
       title: "Email Preferences Updated (Simulated)",
       description: "Your email notification settings have been saved.",
+      variant: "default", action: <CheckCircle className="text-green-500" />
     });
   };
 
@@ -306,28 +309,32 @@ export function PersonalFinancePlaceholder() {
     {
       title: "Budget Tracking & FX Rates",
       description: "Set and track budgets for multiple currencies with real-time FX rates.",
-      icon: <Wallet size={20} className="text-accent mr-2" />,
+      icon: Wallet,
       details: "API: Frankfurter.app. Store budgets, fetch live FX rates, convert dynamically.",
       implemented: true,
       content: (
-        <div className="space-y-2 pt-2 border-t mt-2">
-            <Label htmlFor="baseCurrencyBudget" className="text-xs text-muted-foreground">Base Currency for Budget</Label>
-            <CurrencySelector
-                currencies={currencies}
-                value={baseCurrency}
-                onChange={setBaseCurrency}
-                disabled={loadingCurrencies || fetchingRates}
-              />
-            <Label htmlFor="budgetValue" className="text-xs text-muted-foreground">Set Your Budget ({getCurrencyDetails(baseCurrency)?.symbol || baseCurrency})</Label>
-            <Input
-                id="budgetValue"
-                type="number"
-                value={budget}
-                onChange={(e) => setBudget(parseFloat(e.target.value) || 0)}
-                className="text-sm"
-                disabled={fetchingRates}
-            />
-            {fetchingRates && <p className="text-xs text-accent">Fetching rates...</p>}
+        <div className="space-y-3 pt-2">
+            <FormItem>
+                <FormLabel htmlFor="baseCurrencyBudget" className="text-xs text-muted-foreground">Base Currency for Budget</FormLabel>
+                <CurrencySelector
+                    currencies={currencies}
+                    value={baseCurrency}
+                    onChange={setBaseCurrency}
+                    disabled={loadingCurrencies || fetchingRates}
+                />
+            </FormItem>
+             <FormItem>
+                <FormLabel htmlFor="budgetValue" className="text-xs text-muted-foreground">Set Your Budget ({getCurrencyDetails(baseCurrency)?.symbol || baseCurrency})</FormLabel>
+                <Input
+                    id="budgetValue"
+                    type="number"
+                    value={budget}
+                    onChange={(e) => setBudget(parseFloat(e.target.value) || 0)}
+                    className="text-sm"
+                    disabled={fetchingRates}
+                />
+            </FormItem>
+            {fetchingRates && <div className="flex items-center text-xs text-accent"><Loader2 size={14} className="animate-spin mr-1.5"/>Fetching rates...</div>}
             {!fetchingRates && Object.keys(convertedBudgets).length > 0 && (
               <>
                 <p className="text-xs text-muted-foreground mt-1">Converted Budgets:</p>
@@ -337,7 +344,7 @@ export function PersonalFinancePlaceholder() {
                     return (
                         <div key={currency} className="flex justify-between items-center py-0.5">
                             <span>{details?.symbol || ''}{currency}:</span>
-                            <span>{amount}</span>
+                            <span className="font-medium">{amount}</span>
                         </div>
                     )
                 })}
@@ -353,7 +360,7 @@ export function PersonalFinancePlaceholder() {
     {
       title: "Expense Analytics",
       description: "Visualize where your money goes — in any currency.",
-      icon: <PieChart size={20} className="text-accent mr-2" />,
+      icon: PieChart,
       details: "Tech: Recharts. Store categorized expenses by currency, display charts.",
       implemented: true,
       isChart: true,
@@ -361,50 +368,56 @@ export function PersonalFinancePlaceholder() {
     {
       title: "Smart Alerts",
       description: "Get notified about unusual spending or currency spikes.",
-      icon: <Bell size={20} className="text-accent mr-2" />,
+      icon: Bell,
       details: "Logic: User-defined thresholds, scheduled jobs. Notifications: Email/In-app.",
       implemented: true,
       content: (
-        <div className="space-y-3 pt-2 border-t mt-2">
-          <div>
-            <Label htmlFor="spendingThresholdAlert" className="text-xs text-muted-foreground">
+        <div className="space-y-4 pt-2">
+          <FormItem>
+            <FormLabel htmlFor="spendingThresholdAlert" className="text-xs text-muted-foreground">
               Spending Alert Threshold ({getCurrencyDetails(baseCurrency)?.symbol || baseCurrency})
-            </Label>
-            <Input id="spendingThresholdAlert" type="number" placeholder="e.g., 100" className="text-sm mt-1" />
-          </div>
-          <div>
-            <Label htmlFor="currencySpikeAlert" className="text-xs text-muted-foreground">
+            </FormLabel>
+            <FormControl>
+                <Input id="spendingThresholdAlert" type="number" placeholder="e.g., 100" className="text-sm mt-1" />
+            </FormControl>
+          </FormItem>
+          <FormItem>
+            <FormLabel htmlFor="currencySpikeAlert" className="text-xs text-muted-foreground">
               Currency Spike Alert (%)
-            </Label>
-            <Input id="currencySpikeAlert" type="number" placeholder="e.g., 5" className="text-sm mt-1" />
-          </div>
+            </FormLabel>
+            <FormControl>
+                <Input id="currencySpikeAlert" type="number" placeholder="e.g., 5" className="text-sm mt-1" />
+            </FormControl>
+          </FormItem>
 
           <div className="pt-1">
-            <h4 className="text-xs font-medium text-muted-foreground mb-1">In-App Notification Methods:</h4>
+            <h4 className="text-xs font-medium text-muted-foreground mb-1.5">In-App Notification Methods:</h4>
             <div className="flex items-center space-x-2">
               <Checkbox id="inAppNotificationsAlert" defaultChecked />
               <Label htmlFor="inAppNotificationsAlert" className="text-xs font-normal text-foreground cursor-pointer">Pop-up / Toast</Label>
             </div>
           </div>
 
-          <div className="pt-2 border-t mt-3 space-y-2">
-            <h4 className="text-xs font-medium text-muted-foreground mb-1 flex items-center">
+          <div className="pt-2 border-t mt-3 space-y-3">
+            <h4 className="text-xs font-medium text-muted-foreground mb-1.5 flex items-center">
                 <Mail size={14} className="mr-1.5 text-muted-foreground"/> Email Notification Preferences:
             </h4>
-            <div>
-              <Label htmlFor="emailForAlertsInput" className="text-xs text-muted-foreground">
+            <FormItem>
+              <FormLabel htmlFor="emailForAlertsInput" className="text-xs text-muted-foreground">
                 Notification Email Address
-              </Label>
-              <Input
-                id="emailForAlertsInput"
-                type="email"
-                placeholder="your.email@example.com"
-                className="text-sm mt-1"
-                value={emailForAlerts}
-                onChange={(e) => setEmailForAlerts(e.target.value)}
-              />
-            </div>
-            <div className="flex items-center space-x-2 mt-1">
+              </FormLabel>
+              <FormControl>
+                <Input
+                    id="emailForAlertsInput"
+                    type="email"
+                    placeholder="your.email@example.com"
+                    className="text-sm mt-1"
+                    value={emailForAlerts}
+                    onChange={(e) => setEmailForAlerts(e.target.value)}
+                />
+              </FormControl>
+            </FormItem>
+            <div className="flex items-center space-x-2 mt-1.5">
               <Checkbox
                 id="emailSpendingAlerts"
                 checked={emailSpendingAlertsEnabled}
@@ -414,7 +427,7 @@ export function PersonalFinancePlaceholder() {
                 Email for Spending Alerts
               </Label>
             </div>
-            <div className="flex items-center space-x-2 mt-1">
+            <div className="flex items-center space-x-2 mt-1.5">
               <Checkbox
                 id="emailCurrencySpikeAlerts"
                 checked={emailCurrencySpikeAlertsEnabled}
@@ -435,14 +448,14 @@ export function PersonalFinancePlaceholder() {
     {
       title: "Transaction Categorization",
       description: "Automatically categorize transactions, aware of currency differences.",
-      icon: <ReceiptText size={20} className="text-accent mr-2" />,
+      icon: ReceiptText,
       details: "Tech: Regex/keyword detection or ML services. Store user-specific rules.",
       implemented: true, 
       content: (
-        <div className="space-y-3 pt-2 border-t mt-2">
-          <Button onClick={handleIllustrativeCategorize} disabled={categorizingLoading} size="sm" className="w-full sm:w-auto text-xs">
-            {categorizingLoading ? <Loader2 size={14} className="mr-1.5 animate-spin"/> : null}
-            {categorizingLoading ? "Categorizing..." : "Categorize Sample Transactions (Illustrative)"}
+        <div className="space-y-3 pt-2">
+          <Button onClick={handleIllustrativeCategorize} disabled={categorizingLoading} size="sm" className="w-full sm:w-auto text-xs bg-primary hover:bg-primary/90 text-primary-foreground">
+            {categorizingLoading ? <Loader2 size={14} className="mr-1.5 animate-spin"/> : <ReceiptText size={14} className="mr-1.5"/>}
+            {categorizingLoading ? "Categorizing..." : "Categorize Sample Transactions"}
           </Button>
           {categorizedTransactions.length > 0 && (
             <ScrollArea className="h-48 mt-2 border rounded-md">
@@ -477,45 +490,51 @@ export function PersonalFinancePlaceholder() {
     {
       title: "Savings Goals",
       description: "Set and track monthly savings goals with FX adjustments.",
-      icon: <Target size={20} className="text-accent mr-2" />,
+      icon: Target,
       details: "Database: User-defined goals, adjust with FX rates, show progress.",
       implemented: true,
       content: (
-        <div className="space-y-3 pt-2 border-t mt-2">
+        <div className="space-y-3 pt-2">
           {isEditingGoal || !activeGoal ? (
-            <div className="space-y-3 p-3 bg-muted/30 rounded-md">
+            <div className="space-y-3 p-3 bg-muted/30 rounded-md border">
               <h4 className="text-sm font-medium text-primary">{activeGoal ? "Edit Savings Goal" : "Set a New Savings Goal"}</h4>
-              <div>
-                <Label htmlFor="goalName" className="text-xs text-muted-foreground">Goal Name</Label>
-                <Input id="goalName" value={goalNameInput} onChange={(e) => setGoalNameInput(e.target.value)} placeholder="e.g., Vacation Fund" className="text-sm mt-1" />
-              </div>
+              <FormItem>
+                <FormLabel htmlFor="goalName" className="text-xs text-muted-foreground">Goal Name</FormLabel>
+                <FormControl>
+                    <Input id="goalName" value={goalNameInput} onChange={(e) => setGoalNameInput(e.target.value)} placeholder="e.g., Vacation Fund" className="text-sm mt-1" />
+                </FormControl>
+              </FormItem>
               <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <Label htmlFor="targetAmountGoal" className="text-xs text-muted-foreground">Target Amount</Label>
-                  <Input id="targetAmountGoal" type="number" value={targetAmountInput} onChange={(e) => setTargetAmountInput(e.target.value)} placeholder="e.g., 1000" className="text-sm mt-1" />
-                </div>
-                <div>
-                  <Label htmlFor="targetCurrencyGoal" className="text-xs text-muted-foreground">Target Currency</Label>
+                <FormItem>
+                  <FormLabel htmlFor="targetAmountGoal" className="text-xs text-muted-foreground">Target Amount</FormLabel>
+                  <FormControl>
+                    <Input id="targetAmountGoal" type="number" value={targetAmountInput} onChange={(e) => setTargetAmountInput(e.target.value)} placeholder="e.g., 1000" className="text-sm mt-1" />
+                  </FormControl>
+                </FormItem>
+                <FormItem>
+                  <FormLabel htmlFor="targetCurrencyGoal" className="text-xs text-muted-foreground">Target Currency</FormLabel>
                   <CurrencySelector currencies={currencies} value={targetCurrencyInput} onChange={setTargetCurrencyInput} disabled={loadingCurrencies} />
-                </div>
+                </FormItem>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <Label htmlFor="savedAmountGoal" className="text-xs text-muted-foreground">Currently Saved</Label>
-                  <Input id="savedAmountGoal" type="number" value={savedAmountInput} onChange={(e) => setSavedAmountInput(e.target.value)} placeholder="e.g., 100" className="text-sm mt-1" />
-                </div>
-                <div>
-                  <Label htmlFor="savedCurrencyGoal" className="text-xs text-muted-foreground">Saved Currency</Label>
+                <FormItem>
+                  <FormLabel htmlFor="savedAmountGoal" className="text-xs text-muted-foreground">Currently Saved</FormLabel>
+                  <FormControl>
+                    <Input id="savedAmountGoal" type="number" value={savedAmountInput} onChange={(e) => setSavedAmountInput(e.target.value)} placeholder="e.g., 100" className="text-sm mt-1" />
+                  </FormControl>
+                </FormItem>
+                <FormItem>
+                  <FormLabel htmlFor="savedCurrencyGoal" className="text-xs text-muted-foreground">Saved Currency</FormLabel>
                   <CurrencySelector currencies={currencies} value={savedCurrencyInput} onChange={setSavedCurrencyInput} disabled={loadingCurrencies} />
-                </div>
+                </FormItem>
               </div>
-              <Button onClick={handleSetGoal} size="sm" className="w-full sm:w-auto text-xs bg-primary hover:bg-primary/90">
+              <Button onClick={handleSetGoal} size="sm" className="w-full sm:w-auto text-xs bg-primary hover:bg-primary/90 text-primary-foreground">
                 <Coins size={14} className="mr-1.5"/> {activeGoal ? "Update Goal" : "Set Goal"}
               </Button>
             </div>
           ) : (
-            <div className="space-y-2 p-3 bg-secondary/30 rounded-md shadow-sm">
-              <div className="flex justify-between items-center mb-1">
+            <div className="space-y-2 p-3 bg-secondary/30 rounded-md shadow-sm border">
+              <div className="flex justify-between items-start mb-1">
                 <h4 className="text-md font-semibold text-primary flex items-center"><Target size={18} className="mr-2"/>{activeGoal.name}</h4>
                 <div className="flex gap-1">
                     <Button variant="ghost" size="icon" onClick={handleEditGoal} className="h-7 w-7 text-muted-foreground hover:text-primary">
@@ -528,14 +547,14 @@ export function PersonalFinancePlaceholder() {
               </div>
               
               <p className="text-xs text-muted-foreground">
-                Target: {activeGoal.targetAmount.toLocaleString()} {getCurrencyDetails(activeGoal.targetCurrency)?.symbol || ''}{activeGoal.targetCurrency}
+                Target: <span className="font-medium text-foreground">{activeGoal.targetAmount.toLocaleString()} {getCurrencyDetails(activeGoal.targetCurrency)?.symbol || ''}{activeGoal.targetCurrency}</span>
               </p>
               <p className="text-xs text-muted-foreground">
-                Saved: {activeGoal.savedAmount.toLocaleString()} {getCurrencyDetails(activeGoal.savedCurrency)?.symbol || ''}{activeGoal.savedCurrency}
+                Saved: <span className="font-medium text-foreground">{activeGoal.savedAmount.toLocaleString()} {getCurrencyDetails(activeGoal.savedCurrency)?.symbol || ''}{activeGoal.savedCurrency}</span>
               </p>
               {convertedSavedAmountDisplay !== null && activeGoal.savedCurrency !== activeGoal.targetCurrency && (
                  <p className="text-xs text-accent italic">
-                    Approx. {convertedSavedAmountDisplay.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits: 2})} {getCurrencyDetails(activeGoal.targetCurrency)?.symbol || ''}{activeGoal.targetCurrency}
+                    Approx. <span className="font-medium">{convertedSavedAmountDisplay.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits: 2})} {getCurrencyDetails(activeGoal.targetCurrency)?.symbol || ''}{activeGoal.targetCurrency}</span>
                  </p>
               )}
 
@@ -545,7 +564,7 @@ export function PersonalFinancePlaceholder() {
                 </div>
               ) : (
                 <>
-                  <Progress value={goalProgress} className="h-3 [&gt;div]:bg-accent mt-1" />
+                  <Progress value={goalProgress} className="h-3 [&gt;div]:bg-accent mt-1.5" />
                   <p className="text-xs text-right font-medium text-accent">{goalProgress.toFixed(1)}% Reached</p>
                 </>
               )}
@@ -556,16 +575,16 @@ export function PersonalFinancePlaceholder() {
       )
     },
     {
-      title: "🔒 Secure Data & Privacy",
+      title: "Secure Data & Privacy",
       description: "Your financial data is protected with robust security measures.",
-      icon: <ShieldCheck size={20} className="text-accent mr-2" />,
+      icon: ShieldCheck,
       details: "Tech: Real Google OAuth 2.0 via Next.js API routes, JWT, HTTPS. Data privacy and security are paramount.",
       implemented: true,
       content: (
-        <div className="space-y-3 pt-2 border-t mt-2">
+        <div className="space-y-3 pt-2">
           {isLoggedIn && userName ? (
-            <div className="text-center space-y-2 p-3 bg-green-100/50 dark:bg-green-900/30 rounded-md border border-green-500/30">
-              <CheckCircle size={20} className="mx-auto text-green-600 dark:text-green-400" />
+            <div className="text-center space-y-2 p-4 bg-green-50 dark:bg-green-900/20 rounded-md border border-green-500/30 shadow-sm">
+              <CheckCircle size={24} className="mx-auto text-green-600 dark:text-green-400 mb-1" />
               <p className="text-sm font-medium text-green-700 dark:text-green-300">
                 Logged in as: {userName}
               </p>
@@ -574,7 +593,7 @@ export function PersonalFinancePlaceholder() {
                   Manage Google Account <ExternalLink size={12} className="ml-1"/>
                 </a>
               </Button>
-              <Button onClick={handleLogout} variant="outline" size="sm" className="w-full text-xs">
+              <Button onClick={handleLogout} variant="outline" size="sm" className="w-full text-xs mt-2">
                 <LogOut size={14} className="mr-1.5"/> Logout
               </Button>
             </div>
@@ -582,13 +601,12 @@ export function PersonalFinancePlaceholder() {
              <Button 
                 onClick={handleGoogleLogin} 
                 variant="default" 
-                size="sm" 
-                className="w-full text-xs text-primary-foreground"
+                className="w-full text-primary-foreground bg-primary hover:bg-primary/90"
             >
-              <LogIn size={14} className="mr-1.5"/> Login with Google
+              <LogIn size={16} className="mr-2"/> Login with Google
             </Button>
           )}
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground pt-1">
             User authentication via Google OAuth 2.0. Secure data transmission (JWT &amp; HTTPS).
           </p>
            <p className="text-xs text-muted-foreground/70 italic pt-1">
@@ -648,44 +666,48 @@ export function PersonalFinancePlaceholder() {
 
   useEffect(() => {
     if (currencies.length > 0) {
-        if (!targetCurrencyInput) setTargetCurrencyInput(currencies.find(c=>c.code === "USD")?.code || currencies[0].code);
-        if (!savedCurrencyInput) setSavedCurrencyInput(currencies.find(c=>c.code === "USD")?.code || currencies[0].code);
+        if (!targetCurrencyInput || !currencies.find(c => c.code === targetCurrencyInput)) {
+          setTargetCurrencyInput(currencies.find(c=>c.code === "USD")?.code || currencies[0]?.code || '');
+        }
+        if (!savedCurrencyInput || !currencies.find(c => c.code === savedCurrencyInput)) {
+          setSavedCurrencyInput(currencies.find(c=>c.code === "USD")?.code || currencies[0]?.code || '');
+        }
     }
   }, [currencies, targetCurrencyInput, savedCurrencyInput]);
 
 
   return (
     <section className="p-4 md:p-6 bg-card rounded-2xl shadow-xl max-w-5xl mx-auto border">
-      <header className="text-center mb-8">
-        <div className="relative w-full h-48 md:h-64 mb-6 rounded-lg overflow-hidden shadow-lg">
+      <header className="text-center mb-10">
+        <div className="relative w-full h-56 md:h-72 mb-6 rounded-lg overflow-hidden shadow-lg group">
             <Image
                 data-ai-hint="finance planning"
                 src="https://picsum.photos/seed/personalFinanceMain/1200/400"
                 alt="Personal Finance Integration Illustration"
                 fill
                 style={{objectFit: "cover"}}
-                className="brightness-75"
+                className="brightness-75 group-hover:brightness-90 transition-all duration-500"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/20 to-transparent flex flex-col items-center justify-end p-4 md:p-6">
-                <Wallet className="h-12 w-12 md:h-16 md:w-16 text-accent mb-2 drop-shadow-lg" />
-                <h2 className="text-3xl md:text-4xl font-bold text-white drop-shadow-md mb-1">Personal Finance Hub</h2>
-                <p className="text-md md:text-lg text-gray-200 drop-shadow-sm max-w-2xl">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/30 to-transparent flex flex-col items-center justify-end p-6 md:p-8">
+                <Wallet className="h-14 w-14 md:h-20 md:w-20 text-accent mb-3 drop-shadow-lg" />
+                <h1 className="text-3xl md:text-5xl font-bold text-white drop-shadow-md mb-2">Personal Finance Hub</h1>
+                <p className="text-md md:text-xl text-gray-200 drop-shadow-sm max-w-3xl text-center">
                 Track your spending and savings across different currencies. Easily monitor multi-currency transactions and get better insights into your global finances — all in one place.
                 </p>
             </div>
         </div>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
         {features.map((feature) => (
-          <Card key={feature.title} className={`shadow-md hover:shadow-lg transition-shadow duration-200 flex flex-col ${feature.implemented ? 'border-accent/50' : 'border-border'}`}>
+          <Card key={feature.title} className={`shadow-lg hover:shadow-xl transition-shadow duration-300 flex flex-col ${feature.implemented ? 'border-accent/60 ring-1 ring-accent/30' : 'border-border/70'}`}>
             {!feature.isChart && (
-              <CardHeader className="pb-3 bg-card/50 dark:bg-card/20">
+              <CardHeader className="pb-3 bg-card/50 dark:bg-card/20 border-b">
                 <CardTitle className="text-lg font-semibold text-primary flex items-center">
-                  {React.cloneElement(feature.icon, { size: 22, className: "text-accent mr-3 flex-shrink-0" })} 
+                  <feature.icon size={22} className="text-accent mr-3 flex-shrink-0" />
                   {feature.title}
                   <div className="ml-auto pl-2">
-                    {feature.implemented ? <CheckCircle size={18} className="text-green-500" /> : <Construction size={18} className="text-yellow-500" />}
+                    {feature.implemented ? <CheckCircle size={18} className="text-green-500" title="Implemented"/> : <Construction size={18} className="text-yellow-500" title="Under Development"/>}
                   </div>
                 </CardTitle>
               </CardHeader>
@@ -693,40 +715,52 @@ export function PersonalFinancePlaceholder() {
             {feature.isChart ? (
                  <ExpenseAnalytics expenses={sampleExpenses} baseCurrency={baseCurrency} />
             ) : (
-              <CardContent className="flex-grow space-y-3 pt-3 p-4">
-                <p className="text-sm text-muted-foreground">{feature.description}</p>
+              <CardContent className="flex-grow space-y-3 p-4">
+                <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
 
-                {feature.implemented && feature.content && feature.content}
+                {feature.implemented && feature.content && (
+                    <div className="mt-3 pt-3 border-t border-dashed">
+                        {feature.content}
+                    </div>
+                )}
 
                 {!feature.implemented && (
-                     <div className="p-3 bg-muted/50 rounded-md text-center text-sm text-muted-foreground italic">
+                     <div className="mt-3 p-3 bg-muted/50 rounded-md text-center text-sm text-muted-foreground italic border border-dashed">
                         <Construction size={18} className="inline-block mr-2 text-primary" /> Feature under development.
                         {feature.content && feature.content}
                     </div>
                 )}
-
-                <p className="text-xs text-muted-foreground/70 italic pt-2 border-t border-dashed mt-3">{feature.details}</p>
               </CardContent>
             )}
+             {!feature.isChart && (
+                 <CardFooter className="p-3 text-xs text-muted-foreground/80 italic border-t bg-muted/20">
+                    {feature.details}
+                 </CardFooter>
+             )}
           </Card>
         ))}
       </div>
 
-      <div className="mt-6 mb-8 p-6 bg-accent/10 rounded-lg border border-accent/30 text-center">
-        <h4 className="text-xl font-semibold text-accent mb-2">User Benefits</h4>
-        <p className="text-md italic text-accent-foreground/90 max-w-prose mx-auto">
-          “Never worry about exchange rates again. Track your USD spending in Japan or your EUR savings in India with real-time FX-adjusted insights.”
-        </p>
-      </div>
+      <Card className="mt-8 mb-10 p-6 bg-accent/10 rounded-lg border border-accent/30 text-center shadow-md">
+        <CardHeader className="p-0 mb-2">
+            <TrendingUp className="h-10 w-10 text-accent mx-auto mb-2" />
+            <CardTitle className="text-xl font-semibold text-accent">User Benefits</CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+            <p className="text-md italic text-accent-foreground/90 max-w-prose mx-auto">
+            “Never worry about exchange rates again. Track your USD spending in Japan or your EUR savings in India with real-time FX-adjusted insights.”
+            </p>
+        </CardContent>
+      </Card>
 
 
-      <Card className="bg-secondary/30 p-6 rounded-xl shadow-inner mb-8 border border-secondary">
+      <Card className="bg-secondary/30 p-6 rounded-xl shadow-inner mb-10 border border-secondary">
         <CardHeader className="p-0 pb-4 items-center text-center">
             <FileSpreadsheet className="h-10 w-10 text-primary mx-auto mb-3" />
             <CardTitle className="text-2xl text-primary">🚀 More Integrations Planned!</CardTitle>
         </CardHeader>
         <CardContent className="p-0 text-center">
-            <p className="text-muted-foreground mb-4">
+            <p className="text-muted-foreground mb-4 max-w-md mx-auto">
             We aim to connect with popular tools like Mint, YNAB, and PocketGuard.
             Sign up for updates on new integrations!
             </p>
@@ -754,9 +788,9 @@ export function PersonalFinancePlaceholder() {
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Transaction Categorization (Illustrative UI)</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Savings Goals (UI Implemented with Local State)</li>
             <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Security &amp; Data Privacy Measures (Real Google Login Initiated)</li>
-            <li className="flex items-center text-muted-foreground/50"><Lock size={16} className="mr-2"/> Beta Launch</li>
+            <li className="flex items-center text-yellow-600"><Construction size={16} className="mr-2"/> Beta Launch (Pending)</li>
             </ul>
-            <Progress value={100} className="mt-3 h-2 [&gt;div]:bg-accent" />
+            <Progress value={88} className="mt-4 h-2.5 [&gt;div]:bg-gradient-to-r [&gt;div]:from-primary [&gt;div]:to-accent" />
              <p className="text-xs text-muted-foreground text-center pt-2">
                 (All core features prototyped. Beta launch pending further development and testing.)
             </p>
