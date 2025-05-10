@@ -1,14 +1,14 @@
+
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { Label } from "@/components/ui/label"; // Ensure Label is imported if used directly, but shadcn/ui FormLabel is preferred within Form
 import { Checkbox } from "@/components/ui/checkbox";
-import { Wallet, PieChart, Bell, ReceiptText, Target, Lock, CheckCircle, AlertCircle, Mail, FileSpreadsheet, ShieldCheck, Coins, Edit3, XCircle, TrendingUp, Loader2, LogIn, LogOut, ExternalLink, Construction } from "lucide-react";
+import { Wallet, PieChart, Bell, ReceiptText, Target, CheckCircle, Mail, FileSpreadsheet, Coins, Edit3, XCircle, TrendingUp, Loader2, LogIn, LogOut, ExternalLink, Construction, ShieldCheck } from "lucide-react";
 import Image from 'next/image';
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, Suspense } from "react";
 import { useCurrencies } from "@/hooks/use-currencies";
 import { getLatestRates } from "@/lib/frankfurter";
 import { CurrencySelector } from "@/components/currency/currency-selector";
@@ -19,6 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Form, FormControl, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 
 // Sample expense data for the chart
@@ -75,9 +76,13 @@ interface SavingsGoal {
     savedCurrency: string;
 }
 
-const GOOGLE_AUTH_URL = '/api/auth/google'; 
+interface User {
+  name?: string;
+  email?: string;
+  picture?: string;
+}
 
-export function PersonalFinancePlaceholder() {
+function PersonalFinanceContent() {
   const { currencies, loading: loadingCurrencies, error: errorCurrencies, getCurrencyDetails } = useCurrencies();
   const [fxRates, setFxRates] = useState<{[key: string]: number}>({});
   const [baseCurrency, setBaseCurrency] = useState("USD");
@@ -86,14 +91,13 @@ export function PersonalFinancePlaceholder() {
   const [fetchingRates, setFetchingRates] = useState(false);
   const { toast } = useToast();
 
-  const [emailForAlerts, setEmailForAlerts] = useState("user@example.com");
+  const [emailForAlerts, setEmailForAlerts] = useState("");
   const [emailSpendingAlertsEnabled, setEmailSpendingAlertsEnabled] = useState(true);
   const [emailCurrencySpikeAlertsEnabled, setEmailCurrencySpikeAlertsEnabled] = useState(true);
 
   const [categorizedTransactions, setCategorizedTransactions] = useState<any[]>([]);
   const [categorizingLoading, setCategorizingLoading] = useState(false);
 
-  // Savings Goal State
   const [activeGoal, setActiveGoal] = useState<SavingsGoal | null>(null);
   const [goalNameInput, setGoalNameInput] = useState('');
   const [targetAmountInput, setTargetAmountInput] = useState('');
@@ -105,74 +109,71 @@ export function PersonalFinancePlaceholder() {
   const [savingsFxLoading, setSavingsFxLoading] = useState(false);
   const [isEditingGoal, setIsEditingGoal] = useState(true);
 
-  // Real Google Login State
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userName, setUserName] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
-  // Initialize a form instance for react-hook-form context
-  const form = useForm<any>(); // Using 'any' as these are not full forms with validation schemas yet
+  const form = useForm<any>(); 
 
   useEffect(() => {
-    const storedToken = localStorage.getItem('jwtToken');
-    const storedUserName = localStorage.getItem('userName');
-    const storedUserEmail = localStorage.getItem('userEmail'); // Assuming you might store this too
-
-    if (storedToken && storedUserName) {
-      setIsLoggedIn(true);
-      setUserName(storedUserName);
-      if (storedUserEmail) setEmailForAlerts(storedUserEmail); // Pre-fill email if available
-    }
-
-    const tokenFromUrl = searchParams.get('token');
-    const userNameFromUrl = searchParams.get('userName');
-    const userEmailFromUrl = searchParams.get('userEmail');
-    const errorFromUrl = searchParams.get('error');
-
-    if (tokenFromUrl) {
-      localStorage.setItem('jwtToken', tokenFromUrl);
-      setIsLoggedIn(true);
-      if (userNameFromUrl) {
-        localStorage.setItem('userName', userNameFromUrl);
-        setUserName(userNameFromUrl);
-      } else {
-        const decodedUserName = "User"; 
-        localStorage.setItem('userName', decodedUserName);
-        setUserName(decodedUserName);
-      }
-      if (userEmailFromUrl) {
-        localStorage.setItem('userEmail', userEmailFromUrl);
-        setEmailForAlerts(userEmailFromUrl);
-      }
-
-      toast({ title: "Logged In Successfully!", description: `Welcome, ${userNameFromUrl || "User"}!`, variant: "default", action: <CheckCircle className="text-green-500" /> });
-      router.replace('/personal-finance', { scroll: false }); 
-    } else if (errorFromUrl) {
-        let friendlyMessage = "Login failed. Please try again.";
-        if (errorFromUrl === 'GoogleAuthFailed') friendlyMessage = "Google Authentication Failed. Please check your connection or try again later.";
-        if (errorFromUrl === 'MissingUserInfo') friendlyMessage = "Could not retrieve all user information from Google.";
-        if (errorFromUrl === 'GoogleCallbackError') friendlyMessage = "An error occurred during the Google login process.";
+    const error = searchParams.get('error');
+    if (error) {
+      let friendlyMessage = "Login failed. Please try again.";
+      if (error === 'GoogleAuthFailed') friendlyMessage = "Google Authentication Failed. Please check your connection or try again later.";
+      if (error === 'MissingUserInfo') friendlyMessage = "Could not retrieve all user information from Google.";
+      if (error === 'GoogleCallbackError') friendlyMessage = "An error occurred during the Google login process.";
+      if (error === 'MissingAuthCode') friendlyMessage = "Authentication failed: Authorization code missing.";
         
-        toast({ title: "Login Error", description: friendlyMessage, variant: "destructive"});
-        router.replace('/personal-finance', { scroll: false }); 
+      toast({ title: "Login Error", description: friendlyMessage, variant: "destructive"});
+      router.replace('/personal-finance', { scroll: false }); 
     }
   }, [searchParams, router, toast]);
 
+  useEffect(() => {
+    async function fetchUser() {
+      setAuthLoading(true);
+      try {
+        const res = await fetch('/api/auth/me');
+        if (res.ok) {
+          const data = await res.json();
+          setUser(data);
+          setIsLoggedIn(true);
+          if(data.email) setEmailForAlerts(data.email);
+        } else {
+          setUser(null);
+          setIsLoggedIn(false);
+        }
+      } catch (error) {
+        console.error('Failed to fetch user:', error);
+        setUser(null);
+        setIsLoggedIn(false);
+      } finally {
+        setAuthLoading(false);
+      }
+    }
+    fetchUser();
+  }, []);
+
 
   const handleGoogleLogin = () => {
-    window.location.href = GOOGLE_AUTH_URL;
+    window.location.href = '/api/auth/login'; // Use new login API route
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('jwtToken');
-    localStorage.removeItem('userName');
-    localStorage.removeItem('userEmail');
-    setIsLoggedIn(false);
-    setUserName(null);
-    // Do not reset emailForAlerts to allow users to set it even if not logged in
-    router.replace('/personal-finance', { scroll: false }); 
-    toast({ title: "Logged Out", description: "You have been logged out." });
+  const handleLogout = async () => {
+    setAuthLoading(true);
+    try {
+      await fetch('/api/auth/logout');
+      setUser(null);
+      setIsLoggedIn(false);
+      // Do not reset emailForAlerts to allow users to set it even if not logged in
+      toast({ title: "Logged Out", description: "You have been logged out." });
+    } catch (error) {
+      toast({ title: "Logout Error", description: "Failed to log out." , variant: "destructive"});
+    } finally {
+      setAuthLoading(false);
+    }
   };
 
 
@@ -305,7 +306,6 @@ export function PersonalFinancePlaceholder() {
   };
 
   const handleSaveEmailPreferences = () => {
-    // Here you would typically send this data to your backend to save
     console.log("Saving email preferences:", {
       email: emailForAlerts,
       spendingAlerts: emailSpendingAlertsEnabled,
@@ -320,7 +320,7 @@ export function PersonalFinancePlaceholder() {
 
   const features = [
     {
-      title: "Budget Tracking & FX Rates",
+      title: "Budget Tracking &amp; FX Rates",
       description: "Set and track budgets for multiple currencies with real-time FX rates.",
       icon: Wallet,
       details: "API: Frankfurter.app. Store budgets, fetch live FX rates, convert dynamically.",
@@ -407,7 +407,7 @@ export function PersonalFinancePlaceholder() {
             <h4 className="text-xs font-medium text-muted-foreground mb-1.5">In-App Notification Methods:</h4>
             <div className="flex items-center space-x-2">
               <Checkbox id="inAppNotificationsAlert" defaultChecked />
-              <Label htmlFor="inAppNotificationsAlert" className="text-xs font-normal text-foreground cursor-pointer">Pop-up / Toast</Label>
+              <FormLabel htmlFor="inAppNotificationsAlert" className="text-xs font-normal text-foreground cursor-pointer">Pop-up / Toast</FormLabel>
             </div>
           </div>
 
@@ -427,6 +427,7 @@ export function PersonalFinancePlaceholder() {
                     className="text-sm mt-1"
                     value={emailForAlerts}
                     onChange={(e) => setEmailForAlerts(e.target.value)}
+                    disabled={isLoggedIn}
                 />
               </FormControl>
             </FormItem>
@@ -436,9 +437,9 @@ export function PersonalFinancePlaceholder() {
                 checked={emailSpendingAlertsEnabled}
                 onCheckedChange={(checked) => setEmailSpendingAlertsEnabled(Boolean(checked))}
               />
-              <Label htmlFor="emailSpendingAlerts" className="text-xs font-normal text-foreground cursor-pointer">
+              <FormLabel htmlFor="emailSpendingAlerts" className="text-xs font-normal text-foreground cursor-pointer">
                 Email for Spending Alerts
-              </Label>
+              </FormLabel>
             </div>
             <div className="flex items-center space-x-2 mt-1.5">
               <Checkbox
@@ -446,9 +447,9 @@ export function PersonalFinancePlaceholder() {
                 checked={emailCurrencySpikeAlertsEnabled}
                 onCheckedChange={(checked) => setEmailCurrencySpikeAlertsEnabled(Boolean(checked))}
               />
-              <Label htmlFor="emailCurrencySpikeAlerts" className="text-xs font-normal text-foreground cursor-pointer">
+              <FormLabel htmlFor="emailCurrencySpikeAlerts" className="text-xs font-normal text-foreground cursor-pointer">
                 Email for Currency Spike Alerts
-              </Label>
+              </FormLabel>
             </div>
             <Button onClick={handleSaveEmailPreferences} size="sm" variant="outline" className="mt-2 w-full sm:w-auto text-xs">
               Save Email Preferences
@@ -577,7 +578,7 @@ export function PersonalFinancePlaceholder() {
                 </div>
               ) : (
                 <>
-                  <Progress value={goalProgress} className="h-3 [&>div]:bg-accent mt-1.5" />
+                  <Progress value={goalProgress} className="h-3 [&gt;div]:bg-accent mt-1.5" />
                   <p className="text-xs text-right font-medium text-accent">{goalProgress.toFixed(1)}% Reached</p>
                 </>
               )}
@@ -588,26 +589,35 @@ export function PersonalFinancePlaceholder() {
       )
     },
     {
-      title: "Secure Data & Privacy",
+      title: "Secure Data &amp; Privacy",
       description: "Your financial data is protected with robust security measures.",
       icon: ShieldCheck,
-      details: "Tech: Real Google OAuth 2.0 via Next.js API routes, JWT, HTTPS. Data privacy and security are paramount.",
+      details: "Tech: Real Google OAuth 2.0 via Next.js API routes, JWT (HttpOnly Cookie), HTTPS. Data privacy and security are paramount.",
       implemented: true,
       content: (
         <div className="space-y-3 pt-2">
-          {isLoggedIn && userName ? (
+          {authLoading ? (
+             <div className="flex items-center justify-center p-4">
+                <Loader2 size={24} className="animate-spin text-accent" />
+             </div>
+          ) : isLoggedIn && user ? (
             <div className="text-center space-y-2 p-4 bg-green-50 dark:bg-green-900/20 rounded-md border border-green-500/30 shadow-sm">
-              <CheckCircle size={24} className="mx-auto text-green-600 dark:text-green-400 mb-1" />
+              <Avatar className="h-16 w-16 mx-auto mb-2">
+                <AvatarImage src={user.picture} alt={user.name || 'User avatar'} />
+                <AvatarFallback>{user.name ? user.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
+              </Avatar>
               <p className="text-sm font-medium text-green-700 dark:text-green-300">
-                Logged in as: {userName}
+                Logged in as: {user.name}
               </p>
+              {user.email && <p className="text-xs text-muted-foreground">{user.email}</p>}
               <Button asChild variant="link" size="sm" className="text-xs text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 p-0 h-auto">
-                <a href="https://myaccount.google.com/?utm_source=sign_in_no_continue&pli=1" target="_blank" rel="noopener noreferrer" className="inline-flex items-center">
+                <a href="https://myaccount.google.com/?utm_source=sign_in_no_continue&amp;pli=1" target="_blank" rel="noopener noreferrer" className="inline-flex items-center">
                   Manage Google Account <ExternalLink size={12} className="ml-1"/>
                 </a>
               </Button>
-              <Button onClick={handleLogout} variant="outline" size="sm" className="w-full text-xs mt-2">
-                <LogOut size={14} className="mr-1.5"/> Logout
+              <Button onClick={handleLogout} variant="outline" size="sm" className="w-full text-xs mt-2" disabled={authLoading}>
+                {authLoading ? <Loader2 size={14} className="animate-spin mr-1.5"/> : <LogOut size={14} className="mr-1.5"/>} 
+                Logout
               </Button>
             </div>
           ) : (
@@ -615,15 +625,17 @@ export function PersonalFinancePlaceholder() {
                 onClick={handleGoogleLogin} 
                 variant="default" 
                 className="w-full text-primary-foreground bg-primary hover:bg-primary/90"
+                disabled={authLoading}
             >
-              <LogIn size={16} className="mr-2"/> Login with Google
+              {authLoading ? <Loader2 size={16} className="animate-spin mr-2"/> : <LogIn size={16} className="mr-2"/>} 
+              Login with Google
             </Button>
           )}
           <p className="text-xs text-muted-foreground pt-1">
-            User authentication via Google OAuth 2.0. Secure data transmission (JWT &amp; HTTPS).
+            User authentication via Google OAuth 2.0. Secure data transmission (JWT in HttpOnly Cookie &amp; HTTPS).
           </p>
            <p className="text-xs text-muted-foreground/70 italic pt-1">
-            (Real Google Login via Next.js API routes. Backend handles OAuth flow and JWT.)
+            (Real Google Login via Next.js API routes. Token stored in HttpOnly cookie.)
           </p>
         </div>
       )
@@ -801,10 +813,10 @@ export function PersonalFinancePlaceholder() {
               <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Smart Alerts UI &amp; Logic (In-App &amp; Email Config) Added</li>
               <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Transaction Categorization (Illustrative UI)</li>
               <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Savings Goals (UI Implemented with Local State)</li>
-              <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Security &amp; Data Privacy Measures (Real Google Login Initiated)</li>
+              <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Security &amp; Data Privacy Measures (Real Google Login Implemented)</li>
               <li className="flex items-center text-yellow-600"><Construction size={16} className="mr-2"/> Beta Launch (Pending)</li>
               </ul>
-              <Progress value={88} className="mt-4 h-2.5 [&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:to-accent" />
+              <Progress value={88} className="mt-4 h-2.5 [&gt;div]:bg-gradient-to-r [&gt;div]:from-primary [&gt;div]:to-accent" />
               <p className="text-xs text-muted-foreground text-center pt-2">
                   (All core features prototyped. Beta launch pending further development and testing.)
               </p>
@@ -813,4 +825,17 @@ export function PersonalFinancePlaceholder() {
       </section>
     </Form>
   );
+}
+
+export function PersonalFinancePlaceholder() {
+  return (
+    <Suspense fallback={
+      <div className="flex justify-center items-center h-screen">
+        <Loader2 className="h-12 w-12 animate-spin text-accent" /> 
+        <p className="ml-3 text-muted-foreground">Loading Personal Finance Hub...</p>
+      </div>
+    }>
+      <PersonalFinanceContent />
+    </Suspense>
+  )
 }
