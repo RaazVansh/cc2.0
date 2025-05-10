@@ -17,10 +17,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import ExpenseAnalytics from "./expense-analytics";
 import { useToast } from "@/hooks/use-toast";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, useFormContext } from "@/components/ui/form"; // Corrected import for useFormContext
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 
 
 // Sample expense data for the chart
@@ -89,7 +89,7 @@ function PersonalFinanceContent() {
   const [baseCurrency, setBaseCurrency] = useState("USD");
   const [budget, setBudget] = useState<number>(1000);
   const [convertedBudgets, setConvertedBudgets] = useState<{[key: string]: string}>({});
-  const [fetchingRates, setFetchingRates = useState(false);
+  const [fetchingRates, setFetchingRates] = useState(false);
   const { toast } = useToast();
 
   const [emailForAlerts, setEmailForAlerts] = useState("");
@@ -111,27 +111,11 @@ function PersonalFinanceContent() {
   const [isEditingGoal, setIsEditingGoal] = useState(true);
 
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  const form = useForm<any>(); // For wrapping features, no actual form submission from here
-
-  useEffect(() => {
-    const error = searchParams.get('error');
-    if (error) {
-      let friendlyMessage = "Login failed. Please try again.";
-      if (error === 'GoogleAuthFailed') friendlyMessage = "Google Authentication Failed. Please check your connection or try again later.";
-      if (error === 'MissingUserInfo') friendlyMessage = "Could not retrieve all user information from Google.";
-      if (error === 'GoogleCallbackError') friendlyMessage = "An error occurred during the Google login process.";
-      if (error === 'MissingAuthCode') friendlyMessage = "Authentication failed: Authorization code missing.";
-      if (error === 'Authorization code missing') friendlyMessage = "Authentication failed: Authorization code missing from Google. Please try logging in again.";
-        
-      toast({ title: "Login Error", description: friendlyMessage, variant: "destructive"});
-      router.replace('/personal-finance', { scroll: false }); 
-    }
-  }, [searchParams, router, toast]);
+  const form = useForm<any>(); 
 
   useEffect(() => {
     async function fetchUser() {
@@ -632,7 +616,7 @@ function PersonalFinanceContent() {
 
 
   useEffect(() => {
-    async function fetchFxRates() {
+    async function fetchFxRatesForBudget() {
       if (!baseCurrency || currencies.length === 0) return;
       setFetchingRates(true);
       try {
@@ -642,17 +626,17 @@ function PersonalFinanceContent() {
             if (response && response.rates) {
                  setFxRates(response.rates);
             } else {
-                console.error("No rates data received from API");
+                console.error("No rates data received from API for budget");
                 setFxRates({});
             }
         } else {
             setFxRates({});
         }
       } catch (error) {
-        console.error("Error fetching FX rates:", error);
+        console.error("Error fetching FX rates for budget:", error);
         setFxRates({});
         toast({
-            title: "FX Rate Error",
+            title: "FX Rate Error (Budget)",
             description: `Could not fetch exchange rates for ${baseCurrency}.`,
             variant: "destructive",
         });
@@ -661,7 +645,7 @@ function PersonalFinanceContent() {
       }
     }
     if (currencies.length > 0) { 
-        fetchFxRates();
+        fetchFxRatesForBudget();
     }
   }, [baseCurrency, currencies, toast]);
 
@@ -827,3 +811,5 @@ export function PersonalFinancePlaceholder() {
     </Suspense>
   )
 }
+
+    
