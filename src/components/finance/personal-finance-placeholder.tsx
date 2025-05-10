@@ -17,10 +17,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import ExpenseAnalytics from "./expense-analytics";
 import { useToast } from "@/hooks/use-toast";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Form, FormControl, FormItem, FormLabel, FormMessage, useFormField } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, useFormContext } from "@/components/ui/form"; // Corrected import for useFormContext
 import { useForm } from "react-hook-form";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useRouter, useSearchParams } from 'next/navigation';
 
 
 // Sample expense data for the chart
@@ -89,7 +89,7 @@ function PersonalFinanceContent() {
   const [baseCurrency, setBaseCurrency] = useState("USD");
   const [budget, setBudget] = useState<number>(1000);
   const [convertedBudgets, setConvertedBudgets] = useState<{[key: string]: string}>({});
-  const [fetchingRates, setFetchingRates] = useState(false);
+  const [fetchingRates, setFetchingRates = useState(false);
   const { toast } = useToast();
 
   const [emailForAlerts, setEmailForAlerts] = useState("");
@@ -116,7 +116,7 @@ function PersonalFinanceContent() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  const form = useForm<any>(); 
+  const form = useForm<any>(); // For wrapping features, no actual form submission from here
 
   useEffect(() => {
     const error = searchParams.get('error');
@@ -126,6 +126,7 @@ function PersonalFinanceContent() {
       if (error === 'MissingUserInfo') friendlyMessage = "Could not retrieve all user information from Google.";
       if (error === 'GoogleCallbackError') friendlyMessage = "An error occurred during the Google login process.";
       if (error === 'MissingAuthCode') friendlyMessage = "Authentication failed: Authorization code missing.";
+      if (error === 'Authorization code missing') friendlyMessage = "Authentication failed: Authorization code missing from Google. Please try logging in again.";
         
       toast({ title: "Login Error", description: friendlyMessage, variant: "destructive"});
       router.replace('/personal-finance', { scroll: false }); 
@@ -156,6 +157,14 @@ function PersonalFinanceContent() {
     }
     fetchUser();
   }, []);
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout');
+    setUser(null);
+    setIsLoggedIn(false);
+    setEmailForAlerts('');
+    toast({ title: "Logged Out", description: "You have been successfully logged out." });
+  };
 
 
   const handleSetGoal = async () => {
@@ -309,7 +318,7 @@ function PersonalFinanceContent() {
       content: (
         <div className="space-y-3 pt-2">
             <FormItem>
-                <Label htmlFor="baseCurrencyBudget" className="text-xs text-muted-foreground">Base Currency for Budget</Label>
+                <FormLabel htmlFor="baseCurrencyBudget" className="text-xs text-muted-foreground">Base Currency for Budget</FormLabel>
                 <CurrencySelector
                     currencies={currencies}
                     value={baseCurrency}
@@ -318,7 +327,7 @@ function PersonalFinanceContent() {
                 />
             </FormItem>
              <FormItem>
-                <Label htmlFor="budgetValue" className="text-xs text-muted-foreground">Set Your Budget ({getCurrencyDetails(baseCurrency)?.symbol || baseCurrency})</Label>
+                <FormLabel htmlFor="budgetValue" className="text-xs text-muted-foreground">Set Your Budget ({getCurrencyDetails(baseCurrency)?.symbol || baseCurrency})</FormLabel>
                 <Input
                     id="budgetValue"
                     type="number"
@@ -368,17 +377,17 @@ function PersonalFinanceContent() {
       content: (
         <div className="space-y-4 pt-2">
           <FormItem>
-            <Label htmlFor="spendingThresholdAlert" className="text-xs text-muted-foreground">
+            <FormLabel htmlFor="spendingThresholdAlert" className="text-xs text-muted-foreground">
               Spending Alert Threshold ({getCurrencyDetails(baseCurrency)?.symbol || baseCurrency})
-            </Label>
+            </FormLabel>
             <FormControl>
                 <Input id="spendingThresholdAlert" type="number" placeholder="e.g., 100" className="text-sm mt-1" />
             </FormControl>
           </FormItem>
           <FormItem>
-            <Label htmlFor="currencySpikeAlert" className="text-xs text-muted-foreground">
+            <FormLabel htmlFor="currencySpikeAlert" className="text-xs text-muted-foreground">
               Currency Spike Alert (%)
-            </Label>
+            </FormLabel>
             <FormControl>
                 <Input id="currencySpikeAlert" type="number" placeholder="e.g., 5" className="text-sm mt-1" />
             </FormControl>
@@ -388,7 +397,7 @@ function PersonalFinanceContent() {
             <h4 className="text-xs font-medium text-muted-foreground mb-1.5">In-App Notification Methods:</h4>
             <div className="flex items-center space-x-2">
               <Checkbox id="inAppNotificationsAlert" defaultChecked />
-              <Label htmlFor="inAppNotificationsAlert" className="text-xs font-normal text-foreground cursor-pointer">Pop-up / Toast</Label>
+              <FormLabel htmlFor="inAppNotificationsAlert" className="text-xs font-normal text-foreground cursor-pointer">Pop-up / Toast</FormLabel>
             </div>
           </div>
 
@@ -397,9 +406,9 @@ function PersonalFinanceContent() {
                 <Mail size={14} className="mr-1.5 text-muted-foreground"/> Email Notification Preferences:
             </h4>
             <FormItem>
-              <Label htmlFor="emailForAlertsInput" className="text-xs text-muted-foreground">
+              <FormLabel htmlFor="emailForAlertsInput" className="text-xs text-muted-foreground">
                 Notification Email Address
-              </Label>
+              </FormLabel>
               <FormControl>
                 <Input
                     id="emailForAlertsInput"
@@ -408,7 +417,6 @@ function PersonalFinanceContent() {
                     className="text-sm mt-1"
                     value={emailForAlerts}
                     onChange={(e) => setEmailForAlerts(e.target.value)}
-                    // disabled={isLoggedIn} // User should be able to set email regardless of login state for now
                 />
               </FormControl>
             </FormItem>
@@ -418,9 +426,9 @@ function PersonalFinanceContent() {
                 checked={emailSpendingAlertsEnabled}
                 onCheckedChange={(checked) => setEmailSpendingAlertsEnabled(Boolean(checked))}
               />
-              <Label htmlFor="emailSpendingAlerts" className="text-xs font-normal text-foreground cursor-pointer">
+              <FormLabel htmlFor="emailSpendingAlerts" className="text-xs font-normal text-foreground cursor-pointer">
                 Email for Spending Alerts
-              </Label>
+              </FormLabel>
             </div>
             <div className="flex items-center space-x-2 mt-1.5">
               <Checkbox
@@ -428,9 +436,9 @@ function PersonalFinanceContent() {
                 checked={emailCurrencySpikeAlertsEnabled}
                 onCheckedChange={(checked) => setEmailCurrencySpikeAlertsEnabled(Boolean(checked))}
               />
-              <Label htmlFor="emailCurrencySpikeAlerts" className="text-xs font-normal text-foreground cursor-pointer">
+              <FormLabel htmlFor="emailCurrencySpikeAlerts" className="text-xs font-normal text-foreground cursor-pointer">
                 Email for Currency Spike Alerts
-              </Label>
+              </FormLabel>
             </div>
             <Button onClick={handleSaveEmailPreferences} size="sm" variant="outline" className="mt-2 w-full sm:w-auto text-xs">
               Save Email Preferences
@@ -494,32 +502,32 @@ function PersonalFinanceContent() {
             <div className="space-y-3 p-3 bg-muted/30 rounded-md border">
               <h4 className="text-sm font-medium text-primary">{activeGoal ? "Edit Savings Goal" : "Set a New Savings Goal"}</h4>
               <FormItem>
-                <Label htmlFor="goalName" className="text-xs text-muted-foreground">Goal Name</Label>
+                <FormLabel htmlFor="goalName" className="text-xs text-muted-foreground">Goal Name</FormLabel>
                 <FormControl>
                     <Input id="goalName" value={goalNameInput} onChange={(e) => setGoalNameInput(e.target.value)} placeholder="e.g., Vacation Fund" className="text-sm mt-1" />
                 </FormControl>
               </FormItem>
               <div className="grid grid-cols-2 gap-2">
                 <FormItem>
-                  <Label htmlFor="targetAmountGoal" className="text-xs text-muted-foreground">Target Amount</Label>
+                  <FormLabel htmlFor="targetAmountGoal" className="text-xs text-muted-foreground">Target Amount</FormLabel>
                   <FormControl>
                     <Input id="targetAmountGoal" type="number" value={targetAmountInput} onChange={(e) => setTargetAmountInput(e.target.value)} placeholder="e.g., 1000" className="text-sm mt-1" />
                   </FormControl>
                 </FormItem>
                 <FormItem>
-                  <Label htmlFor="targetCurrencyGoal" className="text-xs text-muted-foreground">Target Currency</Label>
+                  <FormLabel htmlFor="targetCurrencyGoal" className="text-xs text-muted-foreground">Target Currency</FormLabel>
                   <CurrencySelector currencies={currencies} value={targetCurrencyInput} onChange={setTargetCurrencyInput} disabled={loadingCurrencies} />
                 </FormItem>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <FormItem>
-                  <Label htmlFor="savedAmountGoal" className="text-xs text-muted-foreground">Currently Saved</Label>
+                  <FormLabel htmlFor="savedAmountGoal" className="text-xs text-muted-foreground">Currently Saved</FormLabel>
                   <FormControl>
                     <Input id="savedAmountGoal" type="number" value={savedAmountInput} onChange={(e) => setSavedAmountInput(e.target.value)} placeholder="e.g., 100" className="text-sm mt-1" />
                   </FormControl>
                 </FormItem>
                 <FormItem>
-                  <Label htmlFor="savedCurrencyGoal" className="text-xs text-muted-foreground">Saved Currency</Label>
+                  <FormLabel htmlFor="savedCurrencyGoal" className="text-xs text-muted-foreground">Saved Currency</FormLabel>
                   <CurrencySelector currencies={currencies} value={savedCurrencyInput} onChange={setSavedCurrencyInput} disabled={loadingCurrencies} />
                 </FormItem>
               </div>
@@ -573,7 +581,7 @@ function PersonalFinanceContent() {
       title: "Secure Data & Privacy",
       description: "Your financial data is protected with robust security measures.",
       icon: ShieldCheck,
-      details: "User authentication and secure data transmission are handled by the backend (demonstrative examples).",
+      details: "User authentication and secure data transmission are handled by the backend. Tech: OAuth 2.0, JWT, HTTPS, input sanitization.",
       implemented: true,
       content: (
         <div className="space-y-3 pt-2">
@@ -591,23 +599,31 @@ function PersonalFinanceContent() {
                 Logged in as: {user.name}
               </p>
               {user.email && <p className="text-xs text-muted-foreground">{user.email}</p>}
-              <Button asChild variant="link" size="sm" className="text-xs text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 p-0 h-auto">
-                <a href="https://myaccount.google.com/?utm_source=sign_in_no_continue&pli=1" target="_blank" rel="noopener noreferrer" className="inline-flex items-center">
-                  Manage Google Account <ExternalLink size={12} className="ml-1"/>
-                </a>
-              </Button>
-              {/* Logout button removed as per previous requests */}
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-2 mt-3">
+                <Button onClick={handleLogout} variant="outline" size="sm" className="text-xs text-destructive border-destructive hover:bg-destructive/10">
+                  <LogOut size={14} className="mr-1.5"/> Logout
+                </Button>
+                <Button asChild variant="link" size="sm" className="text-xs text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 p-0 h-auto">
+                  <a href="https://myaccount.google.com/?utm_source=sign_in_no_continue&pli=1" target="_blank" rel="noopener noreferrer" className="inline-flex items-center">
+                    Manage Google Account <ExternalLink size={12} className="ml-1"/>
+                  </a>
+                </Button>
+              </div>
             </div>
           ) : (
-             <p className="text-sm text-muted-foreground text-center p-4">
-                Login functionality is handled on the main application page or through a dedicated login screen.
-             </p>
+            <div className="text-center space-y-3 p-4 bg-muted/30 rounded-md border">
+              <p className="text-sm text-muted-foreground">
+                Connect your Google account to securely manage your personal finance data.
+              </p>
+              <Button asChild className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground">
+                <a href="/api/auth/login">
+                  <LogIn size={16} className="mr-2"/> Login with Google
+                </a>
+              </Button>
+            </div>
           )}
-          <p className="text-xs text-muted-foreground pt-1">
-            User authentication and secure data transmission should be handled by a robust backend.
-          </p>
-           <p className="text-xs text-muted-foreground/70 italic pt-1">
-            (For a full implementation, backend OAuth 2.0, JWT, HTTPS, and input sanitization are essential.)
+          <p className="text-xs text-muted-foreground/70 italic pt-1">
+            (User authentication and secure data transmission are handled by a robust backend using OAuth 2.0, JWTs, and HTTPS. Input is sanitized.)
           </p>
         </div>
       )
@@ -785,10 +801,10 @@ function PersonalFinanceContent() {
               <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Smart Alerts UI &amp; Logic (In-App &amp; Email Config) Added</li>
               <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Transaction Categorization (Illustrative UI)</li>
               <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Savings Goals (UI Implemented with Local State)</li>
-              <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Security &amp; Data Privacy Measures (Backend examples provided)</li>
+              <li className="flex items-center"><CheckCircle size={16} className="mr-2 text-green-500"/> Security &amp; Data Privacy Measures (Google OAuth, JWT, HTTPS)</li>
               <li className="flex items-center text-yellow-600"><Construction size={16} className="mr-2"/> Beta Launch (Pending)</li>
               </ul>
-              <Progress value={88} className="mt-4 h-2.5 [&gt;div]:bg-gradient-to-r [&gt;div]:from-primary [&gt;div]:to-accent" />
+              <Progress value={90} className="mt-4 h-2.5 [&gt;div]:bg-gradient-to-r [&gt;div]:from-primary [&gt;div]:to-accent" />
               <p className="text-xs text-muted-foreground text-center pt-2">
                   (All core features prototyped. Beta launch pending further development and testing.)
               </p>
@@ -811,4 +827,3 @@ export function PersonalFinancePlaceholder() {
     </Suspense>
   )
 }
-

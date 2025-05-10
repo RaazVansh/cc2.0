@@ -6,7 +6,8 @@ export default function handler(req, res) {
   if (!req.headers.cookie) {
     return res.status(401).json({ error: 'Not authenticated, no cookies found' });
   }
-  const { token } = cookie.parse(req.headers.cookie || '');
+  const cookies = cookie.parse(req.headers.cookie || '');
+  const token = cookies.token;
 
   if (!token) return res.status(401).json({ error: 'Not authenticated, no token found' });
 
