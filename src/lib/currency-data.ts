@@ -38,7 +38,7 @@ export const staticCurrencyData: Currency[] = [
   { code: 'CDF', name: 'Congolese Franc', symbol: 'FC' },
   { code: 'CRC', name: 'Costa Rican Colón', symbol: '₡' },
   { code: 'HRK', name: 'Croatian Kuna (until 2023)', symbol: 'kn' },
-  // { code: 'EUR', name: 'Croatian Euro (from 2023)', symbol: '€' }, // EUR is already primary
+  // { code: 'EUR', name: 'Croatian Euro (from 2023)', symbol: '€' }, // EUR is primary
   { code: 'CUP', name: 'Cuban Peso', symbol: '$MN' },
   { code: 'CZK', name: 'Czech Koruna', symbol: 'Kč' },
   { code: 'DKK', name: 'Danish Krone', symbol: 'kr' },
@@ -48,7 +48,7 @@ export const staticCurrencyData: Currency[] = [
   { code: 'EGP', name: 'Egyptian Pound', symbol: 'E£' },
   { code: 'ERN', name: 'Eritrean Nakfa', symbol: 'Nfk' },
   { code: 'ETB', name: 'Ethiopian Birr', symbol: 'Br' },
-  { code: 'EUR', name: 'Euro', symbol: '€' },
+  { code: 'EUR', name: 'Euro', symbol: '€' }, // Primary entry for EUR
   { code: 'FKP', name: 'Falkland Islands Pound', symbol: '£' },
   { code: 'FJD', name: 'Fijian Dollar', symbol: 'FJ$' },
   { code: 'XPF', name: 'CFP Franc (French Pacific)', symbol: '₣' },
@@ -69,7 +69,7 @@ export const staticCurrencyData: Currency[] = [
   { code: 'IRR', name: 'Iranian Rial', symbol: '﷼' },
   { code: 'IQD', name: 'Iraqi Dinar', symbol: 'ع.د' },
   { code: 'ILS', name: 'Israeli New Shekel', symbol: '₪' },
-  // Italian Euro is EUR
+  // Italian Euro is EUR - already listed
   { code: 'JMD', name: 'Jamaican Dollar', symbol: 'J$' },
   { code: 'JPY', name: 'Japanese Yen', symbol: '¥' },
   { code: 'JOD', name: 'Jordanian Dinar', symbol: 'د.ا' },
@@ -82,8 +82,8 @@ export const staticCurrencyData: Currency[] = [
   { code: 'LSL', name: 'Lesotho Loti', symbol: 'L' },
   { code: 'LRD', name: 'Liberian Dollar', symbol: '$' },
   { code: 'LYD', name: 'Libyan Dinar', symbol: 'ل.د' },
-  // Lithuanian Euro is EUR
-  // Luxembourgish Euro is EUR
+  // Lithuanian Euro is EUR - already listed
+  // Luxembourgish Euro is EUR - already listed
   { code: 'MOP', name: 'Macanese Pataca', symbol: 'MOP$' },
   { code: 'MKD', name: 'Macedonian Denar', symbol: 'ден' },
   { code: 'MGA', name: 'Malagasy Ariary', symbol: 'Ar' },
@@ -100,7 +100,7 @@ export const staticCurrencyData: Currency[] = [
   { code: 'MMK', name: 'Myanmar Kyat', symbol: 'K' },
   { code: 'NAD', name: 'Namibian Dollar', symbol: 'N$' },
   { code: 'NPR', name: 'Nepalese Rupee', symbol: '₨' },
-  // Netherlands Euro is EUR
+  // Netherlands Euro is EUR - already listed
   { code: 'NZD', name: 'New Zealand Dollar', symbol: 'NZ$' },
   { code: 'NIO', name: 'Nicaraguan Córdoba', symbol: 'C$' },
   { code: 'NGN', name: 'Nigerian Naira', symbol: '₦' },
@@ -114,7 +114,7 @@ export const staticCurrencyData: Currency[] = [
   { code: 'PEN', name: 'Peruvian Sol', symbol: 'S/.' },
   { code: 'PHP', name: 'Philippine Peso', symbol: '₱' },
   { code: 'PLN', name: 'Polish Zloty', symbol: 'zł' },
-  // Portuguese Euro is EUR
+  // Portuguese Euro is EUR - already listed
   { code: 'QAR', name: 'Qatari Riyal', symbol: '﷼' },
   { code: 'RON', name: 'Romanian Leu', symbol: 'lei' },
   { code: 'RUB', name: 'Russian Ruble', symbol: '₽' },
@@ -127,7 +127,7 @@ export const staticCurrencyData: Currency[] = [
   { code: 'SCR', name: 'Seychellois Rupee', symbol: '₨' },
   { code: 'SLE', name: 'Sierra Leonean Leone', symbol: 'Le' },
   { code: 'SGD', name: 'Singapore Dollar', symbol: 'S$' },
-  // Slovak Euro is EUR
+  // Slovak Euro is EUR - already listed
   { code: 'SBD', name: 'Solomon Islands Dollar', symbol: 'SI$' },
   { code: 'SOS', name: 'Somali Shilling', symbol: 'Sh' },
   { code: 'ZAR', name: 'South African Rand', symbol: 'R' },

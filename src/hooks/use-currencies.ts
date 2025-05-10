@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import type { Currency } from '@/lib/types';
-import { getCurrencies as fetchCurrencies } from '@/lib/frankfurter';
+import { getCurrencies as fetchFrankfurterCurrencies } from '@/lib/frankfurter';
 import { staticCurrencyData } from '@/lib/currency-data';
 
 interface UseCurrenciesReturn {
@@ -31,18 +31,35 @@ export function useCurrencies(): UseCurrenciesReturn {
     async function loadCurrencies() {
       try {
         setLoading(true);
-        const frankfurterCurrenciesMap = await fetchCurrencies(); // { USD: "US Dollar", EUR: "Euro" }
+        // Fetch from Frankfurter to know which currencies are actively supported by the API
+        const frankfurterCurrenciesMap = await fetchFrankfurterCurrencies(); // { USD: "US Dollar", EUR: "Euro" }
         
-        const processedCurrencies: Currency[] = Object.entries(frankfurterCurrenciesMap)
-          .map(([code, frankfurterName]) => {
-            const staticData = staticCurrencyData.find(c => c.code === code);
+        const processedCurrencies: Currency[] = staticCurrencyData
+          .filter(staticCurrency => frankfurterCurrenciesMap.hasOwnProperty(staticCurrency.code)) // Only include currencies present in Frankfurter
+          .map(staticCurrency => {
+            // Use name from Frankfurter if static data is missing it, otherwise prefer static name
+            const name = staticCurrency.name || frankfurterCurrenciesMap[staticCurrency.code];
             return {
-              code,
-              name: staticData?.name || frankfurterName, // Prefer name from static data if available
-              symbol: staticData?.symbol, // Symbol from static data
+              ...staticCurrency, // code and symbol from static data
+              name: name, 
             };
           })
-          .sort((a, b) => a.code.localeCompare(b.code)); // Sort for consistent order
+          .sort((a, b) => a.name.localeCompare(b.name)); // Sort by name for better UX
+
+        // Fallback: If some currencies from Frankfurter are not in static list, add them with basic info
+        // This ensures we still list what Frankfurter supports even if our static list is incomplete.
+        Object.keys(frankfurterCurrenciesMap).forEach(code => {
+            if (!processedCurrencies.find(pc => pc.code === code)) {
+                processedCurrencies.push({
+                    code: code,
+                    name: frankfurterCurrenciesMap[code],
+                    symbol: code, // Fallback symbol to code if not found
+                });
+            }
+        });
+        // Re-sort if we added fallbacks
+        processedCurrencies.sort((a,b) => a.name.localeCompare(b.name));
+
 
         cachedCurrencies = processedCurrencies;
         setCurrencies(processedCurrencies);
@@ -50,6 +67,12 @@ export function useCurrencies(): UseCurrenciesReturn {
       } catch (err) {
         setError(err instanceof Error ? err : new Error('Failed to load currencies'));
         console.error(err);
+        // Fallback to static data if API fails but static data is available
+        if (staticCurrencyData.length > 0 && !cachedCurrencies) {
+          const sortedStaticData = [...staticCurrencyData].sort((a,b) => a.name.localeCompare(b.name));
+          setCurrencies(sortedStaticData);
+          cachedCurrencies = sortedStaticData; // Cache static data as fallback
+        }
       } finally {
         setLoading(false);
       }
