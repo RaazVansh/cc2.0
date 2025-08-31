@@ -95,10 +95,8 @@ export function useSpeechRecognition(): SpeechRecognitionHook {
       };
 
       recognitionRef.current.onerror = (event: SpeechRecognitionErrorEvent) => {
-        // Log the raw event error for debugging
-        console.error('[SpeechRecognition] onerror: Raw error event:', event);
-        
         if (event.error === 'no-speech') {
+          // This is a common occurrence, not a critical error.
           console.info('[SpeechRecognition] Info: No speech detected.');
           setError('No speech was detected. Please try again.');
         } else if (event.error === 'audio-capture') {
@@ -109,34 +107,23 @@ export function useSpeechRecognition(): SpeechRecognitionHook {
           setError('Microphone access denied. Please enable microphone permissions in your browser settings.');
           setPermissionStatus('denied');
         } else {
-          console.error('[SpeechRecognition] Error: An unexpected error occurred during speech recognition.', event.error);
+          // Log other, more critical errors.
+          console.error('[SpeechRecognition] onerror: Error occurred:', event.error);
           setError(`An error occurred during speech recognition: ${event.error}`);
         }
-        setIsListening(false); // Ensure listening state is reset on error
+        setIsListening(false); // Ensure listening state is reset on any error
       };
 
       recognitionRef.current.onresult = (event: SpeechRecognitionEvent) => {
-        let interimTranscriptSegment = '';
         let finalTranscriptSegment = '';
-
         for (let i = event.resultIndex; i < event.results.length; ++i) {
-          const segment = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            finalTranscriptSegment += segment;
-          } else {
-            interimTranscriptSegment += segment;
+            finalTranscriptSegment += event.results[i][0].transcript;
           }
         }
-        
         if (finalTranscriptSegment) {
           console.log("[SpeechRecognition] onresult: Final transcript segment:", finalTranscriptSegment);
-          // Append final segment to the existing transcript
           setTranscript(prev => (prev + finalTranscriptSegment).trim());
-        } else if (interimTranscriptSegment) {
-           // Optionally, you could update a separate state for interim transcript
-           // or update the main transcript if you want live updates.
-           // For this implementation, we only update with final results.
-           console.log("[SpeechRecognition] onresult: Interim transcript segment:", interimTranscriptSegment);
         }
       };
 
