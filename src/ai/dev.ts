@@ -1,5 +1,3 @@
-import { config } from 'dotenv';
-config({ path: '.env' });
 
 // The rest of your imports that define and register flows.
 // For example:
